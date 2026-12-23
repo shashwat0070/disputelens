@@ -4,6 +4,45 @@ One customer. Two subscriptions. A disputed $49 renewal and 18,000 API calls on 
 
 DisputeLens is an offline engineering lab for Nova AI, a fictional subscription merchant. It traces a dispute to a paid invoice and subscription, checks the cancellation timeline, and recommends **accept**, **contest** or **escalate**. All records are synthetic. No account credentials, live Stripe calls or payment actions are involved.
 
+## Why use a model here?
+
+**Rules decide the renewal dispute. A reviewer controls any action.** Once billing, effective dates, disclosure and scoped usage are available as typed fields, this pilot has an explicit decision policy. A model may help a reviewer sift through messy correspondence. That is a separate question from whether the charge should be contested.
+
+### First-pass comparison on 20 new disputes
+
+We froze [20 synthetic cases](benchmarks/renewal-01/cases.json), the [answer key and rationales](benchmarks/renewal-01/labels.json), policy, Qwen V3 prompt, validator and [scoring protocol](benchmarks/renewal-01/protocol.md) in [ad9b739](https://github.com/shashwat0070/disputelens/commit/ad9b73924fdfe39958972ffcaa8637ca1b78b0aa) before execution. A second AI agent wrote eight cases using a policy brief without access to prior results or code. The cases have no independent human adjudication.
+
+| First pass | Correct decisions | False contests | Unnecessary escalations |
+| --- | ---: | ---: | ---: |
+| [Rules only](benchmarks/renewal-01/rules.jsonl) | 20/20 | 0/14 | 0 |
+| Qwen V3 | Pending local run | — | — |
+
+The 14 cases that should never be contested include six acceptances and eight escalations. The rules handled all six appropriate contests. Qwen can at most tie on these decision metrics. This is a check against one fictional policy on a small, deliberately constructed set. Real-world accuracy and time saved on review remain unknown.
+
+Three examples illustrate why the data matters. DL-4207 contains an unverified refund claim, while DL-4206 has a supervisor-confirmed promise. Only the latter requires escalation for that reason. DL-4109 has three positive usage records, but each is outside the permitted time or tenant scope. None can support a contest.
+
+```sh
+# Read saved results, with no inference
+python3 -m disputelens.holdout
+
+# First run only, with Ollama and qwen2.5:3b available locally
+python3 -m disputelens.holdout --qwen-once
+```
+
+The second command reads the pinned evidence packets and records the first replies in `benchmarks/renewal-01/qwen.jsonl`. It only replays an existing file in this checkout. The guard is local to this checkout. The CLI scores the raw model decision even when the citations fail. The six development examples below and their variants are excluded from this comparison.
+
+### Draft an internal evidence memo
+
+```sh
+# Inspect a hand-written example of the model's outline, no model needed
+python3 -m disputelens.draft 1045 --example
+
+# Ask local Qwen to select and tag customer sentences from a development case
+python3 -m disputelens.draft 1045
+```
+
+Only numbered customer sentences reach the drafting model. It selects up to four excerpts and assigns topics. Python copies the original quotes, links related record IDs, and includes all verified facts even when the model fails. A link helps the reviewer check a statement. It does not establish that the customer is right. The draft has no approval path. The model can miss relevant text or assign the wrong topic, so the next useful evaluation measures missed claims, misleading selections and review time against a records-only memo.
+
 ## Try the review queue
 
 Use Python 3.11+ from the repository root. The core needs only the standard library.
@@ -73,7 +112,7 @@ python3.13 -m venv .venv
 
 The final command is a stdio MCP server for a client to launch from this directory. The test opens a real session and calls all four tools.
 
-For a separate optional second opinion, start Ollama with the local `qwen2.5:3b` model available and run `python3 -m disputelens.second_opinion`. No hosted model is called. The adapter only sees scoped records and untrusted email. It validates that cited IDs exist. A valid ID alone cannot establish that a claim is supported. The six labels are illustrative, too small for a general accuracy claim.
+For the historical decision experiment on six development cases, start Ollama with the local `qwen2.5:3b` model available and run `python3 -m disputelens.second_opinion`. No hosted model is called. The adapter only sees scoped records and untrusted email. It validates that cited IDs exist. A valid ID alone cannot establish that a claim is supported. The six labels are illustrative, too small for a general accuracy claim.
 
 ## What the first Qwen run missed
 

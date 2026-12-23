@@ -71,3 +71,24 @@ class HoldoutTests(unittest.TestCase):
         with patch.object(h, "PROMPT", "changed"):
             with self.assertRaises(ValueError):
                 h.check_freeze()
+
+    def test_recorded_rules_and_shared_packet_integrity(self):
+        root = h.DIR
+        recorded = root / "rules.jsonl"
+        self.assertEqual(h.digest(recorded.read_bytes()), (root / "rules.sha256").read_text().strip())
+        rows = h.lines(recorded)
+        freeze = h.check_freeze()
+        self.assertTrue(all(r["freeze"] == freeze for r in rows))
+        labels = json.loads((root / "labels.json").read_text())
+        summary = h.metrics(rows, labels)
+        self.assertEqual((summary["correct"], summary["false_contests"], summary["non_contests"]),
+                         (20, 0, 14))
+        for row in rows:
+            payload = timeline_input(h.as_report(row["packet"]))
+            self.assertLessEqual(set(payload), {"records", "untrusted_email", "cancellation_relative_to_renewal"})
+            self.assertEqual(payload["records"], row["packet"]["records"])
+        by_id = {r["id"]: r["packet"] for r in rows}
+        self.assertFalse(any(f["source"] == "Usage" for f in by_id["4109"]["records"]))
+        self.assertEqual(by_id["4102"]["untrusted_email"], [])
+        self.assertEqual([f["fields"]["calls"] for f in by_id["4207"]["records"]
+                          if f["source"] == "Usage"], [3])

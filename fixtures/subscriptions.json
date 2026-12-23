@@ -1,0 +1,66 @@
+[
+  {
+    "account": "nova",
+    "customer": "cus_1042",
+    "id": "sub_1042",
+    "name": "Maya Chen",
+    "workspace": "Studio",
+    "cancel_effective": "2026-12-09T09:00:00Z"
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1042",
+    "id": "sub_1042b",
+    "name": "Maya Chen",
+    "workspace": "Production",
+    "cancel_effective": null
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1043",
+    "id": "sub_1043",
+    "name": "Theo Reed",
+    "workspace": "Launch",
+    "cancel_effective": "2026-12-19T09:00:00Z"
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1044",
+    "id": "sub_1044",
+    "name": "Ava Patel",
+    "workspace": "Team",
+    "cancel_effective": "2026-12-16T09:00:00Z"
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1044",
+    "id": "sub_1044b",
+    "name": "Ava Patel",
+    "workspace": "Labs",
+    "cancel_effective": null
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1045",
+    "id": "sub_1045",
+    "name": "Eli Brooks",
+    "workspace": "Canvas",
+    "cancel_effective": "2026-12-08T09:00:00Z"
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1046",
+    "id": "sub_1046",
+    "name": "Nina Park",
+    "workspace": "Orbit",
+    "cancel_effective": "2026-12-14T09:00:00Z"
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1047",
+    "id": "sub_1047",
+    "name": "Sam Rivera",
+    "workspace": "North",
+    "cancel_effective": "2026-12-20T09:00:00Z"
+  }
+]

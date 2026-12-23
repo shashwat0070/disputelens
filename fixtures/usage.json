@@ -1,0 +1,83 @@
+[
+  {
+    "account": "nova",
+    "customer": "cus_1042",
+    "id": "use_1042",
+    "workspace": "Studio",
+    "subscription": "sub_1042",
+    "at": "2026-12-13T14:00:00Z",
+    "calls": 0
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1042",
+    "id": "use_1042b",
+    "workspace": "Production",
+    "subscription": "sub_1042b",
+    "at": "2026-12-13T14:00:00Z",
+    "calls": 18000
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1043",
+    "id": "use_1043",
+    "workspace": "Launch",
+    "subscription": "sub_1043",
+    "at": "2026-12-13T14:00:00Z",
+    "calls": 427
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1044",
+    "id": "use_1044",
+    "workspace": "Team",
+    "subscription": "sub_1044",
+    "at": "2026-12-13T14:00:00Z",
+    "calls": 28
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1044",
+    "id": "use_1044b",
+    "workspace": "Labs",
+    "subscription": "sub_1044b",
+    "at": "2026-12-13T14:00:00Z",
+    "calls": 88
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1045",
+    "id": "use_1045",
+    "workspace": "Canvas",
+    "subscription": "sub_1045",
+    "at": "2026-12-13T14:00:00Z",
+    "calls": 0
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1046",
+    "id": "use_1046",
+    "workspace": "Orbit",
+    "subscription": "sub_1046",
+    "at": "2026-12-13T14:00:00Z",
+    "calls": 1520
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1047",
+    "id": "use_1047",
+    "workspace": "North",
+    "subscription": "sub_1047",
+    "at": "2026-12-13T14:00:00Z",
+    "calls": 0
+  },
+  {
+    "account": "other",
+    "customer": "cus_1042",
+    "id": "foreign_record",
+    "workspace": "Studio",
+    "subscription": "sub_1042",
+    "at": "2026-12-13T14:00:00Z",
+    "calls": 77777
+  }
+]

@@ -1,0 +1,58 @@
+[
+  {
+    "account": "nova",
+    "customer": "cus_1042",
+    "intent": "pi_1042",
+    "invoice": "in_1042",
+    "status": "paid"
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1042",
+    "intent": "pi_other",
+    "invoice": "in_1042b",
+    "status": "paid"
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1043",
+    "intent": "pi_1043",
+    "invoice": "in_1043",
+    "status": "paid"
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1044",
+    "intent": "pi_1044",
+    "invoice": "in_1044",
+    "status": "paid"
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1044",
+    "intent": "pi_1044",
+    "invoice": "in_1044b",
+    "status": "paid"
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1045",
+    "intent": "pi_1045",
+    "invoice": "in_1045",
+    "status": "paid"
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1046",
+    "intent": "pi_1046",
+    "invoice": "in_1046",
+    "status": "paid"
+  },
+  {
+    "account": "nova",
+    "customer": "cus_1047",
+    "intent": "pi_1047",
+    "invoice": "in_1047",
+    "status": "paid"
+  }
+]

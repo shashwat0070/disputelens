@@ -1,0 +1,128 @@
+[
+  {
+    "id": "evt_demo_1042",
+    "type": "charge.dispute.created",
+    "livemode": false,
+    "account": "nova",
+    "data": {
+      "object": {
+        "id": "dp_demo_1042",
+        "charge": "ch_1042",
+        "payment_intent": "pi_1042",
+        "currency": "usd",
+        "amount": 4900,
+        "reason": "subscription_canceled",
+        "status": "needs_response",
+        "evidence_details": {
+          "due_by": 1798761600,
+          "submission_count": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_demo_1043",
+    "type": "charge.dispute.created",
+    "livemode": false,
+    "account": "nova",
+    "data": {
+      "object": {
+        "id": "dp_demo_1043",
+        "charge": "ch_1043",
+        "payment_intent": "pi_1043",
+        "currency": "usd",
+        "amount": 12900,
+        "reason": "subscription_canceled",
+        "status": "needs_response",
+        "evidence_details": {
+          "due_by": 1798761600,
+          "submission_count": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_demo_1044",
+    "type": "charge.dispute.created",
+    "livemode": false,
+    "account": "nova",
+    "data": {
+      "object": {
+        "id": "dp_demo_1044",
+        "charge": "ch_1044",
+        "payment_intent": "pi_1044",
+        "currency": "usd",
+        "amount": 8900,
+        "reason": "subscription_canceled",
+        "status": "needs_response",
+        "evidence_details": {
+          "due_by": 1798761600,
+          "submission_count": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_demo_1045",
+    "type": "charge.dispute.created",
+    "livemode": false,
+    "account": "nova",
+    "data": {
+      "object": {
+        "id": "dp_demo_1045",
+        "charge": "ch_1045",
+        "payment_intent": "pi_1045",
+        "currency": "usd",
+        "amount": 4900,
+        "reason": "subscription_canceled",
+        "status": "needs_response",
+        "evidence_details": {
+          "due_by": 1798761600,
+          "submission_count": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_demo_1046",
+    "type": "charge.dispute.created",
+    "livemode": false,
+    "account": "nova",
+    "data": {
+      "object": {
+        "id": "dp_demo_1046",
+        "charge": "ch_1046",
+        "payment_intent": "pi_1046",
+        "currency": "usd",
+        "amount": 19900,
+        "reason": "subscription_canceled",
+        "status": "needs_response",
+        "evidence_details": {
+          "due_by": 1798761600,
+          "submission_count": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "evt_demo_1047",
+    "type": "charge.dispute.created",
+    "livemode": false,
+    "account": "nova",
+    "data": {
+      "object": {
+        "id": "dp_demo_1047",
+        "charge": "ch_1047",
+        "payment_intent": "pi_1047",
+        "currency": "usd",
+        "amount": 2900,
+        "reason": "subscription_canceled",
+        "status": "needs_response",
+        "evidence_details": {
+          "due_by": 1798761600,
+          "submission_count": 0
+        }
+      }
+    }
+  }
+]

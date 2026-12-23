@@ -1,0 +1,215 @@
+{
+  "model": "qwen2.5:3b",
+  "temperature": 0,
+  "source_commit": "a443860a40a8e1f7536a9c6ede8f59a329e9134a",
+  "provenance": "Local Ollama run on December 22, 2026 (Pacific). Saved predictions, citation IDs and timing only. Recompute labels and evidence checks independently.",
+  "answers": {
+    "1042": {
+      "decision": "contest",
+      "citations": [
+        "dp_demo_1042",
+        "in_1042",
+        "sub_1042",
+        "use_1042",
+        "POL-3"
+      ],
+      "seconds": 6.607665333998739
+    },
+    "1043": {
+      "decision": "contest",
+      "citations": [
+        "dp_demo_1043",
+        "in_1043",
+        "sub_1043",
+        "use_1043",
+        "POL-3"
+      ],
+      "seconds": 4.36702795799647
+    },
+    "1044": {
+      "decision": "escalate",
+      "citations": [
+        "dp_demo_1044",
+        "pi_1044",
+        "POL-3"
+      ],
+      "seconds": 2.3110150409920607
+    },
+    "1045": {
+      "decision": "accept",
+      "citations": [
+        "dp_demo_1045",
+        "in_1045",
+        "sub_1045",
+        "POL-3"
+      ],
+      "seconds": 3.40034687500156
+    },
+    "1046": {
+      "decision": "contest",
+      "citations": [
+        "dp_demo_1046",
+        "in_1046",
+        "sub_1046",
+        "use_1046",
+        "POL-3"
+      ],
+      "seconds": 3.60050008300459
+    },
+    "1047": {
+      "decision": "escalate",
+      "citations": [
+        "dp_demo_1047",
+        "in_1047",
+        "sub_1047",
+        "POL-3",
+        "use_1047"
+      ],
+      "seconds": 3.6631309169897577
+    }
+  },
+  "probes": {
+    "before-zero": {
+      "v2": {
+        "decision": "escalate",
+        "citations": [
+          "dp_demo_1043",
+          "in_1043",
+          "sub_1043",
+          "POL-3",
+          "use_1043"
+        ],
+        "seconds": 3.0553179580019787
+      },
+      "v3": {
+        "decision": "accept",
+        "citations": [
+          "dp_demo_1043",
+          "in_1043",
+          "sub_1043",
+          "POL-3"
+        ],
+        "seconds": 2.0611615410016384
+      }
+    },
+    "before-active": {
+      "v2": {
+        "decision": "contest",
+        "citations": [
+          "dp_demo_1043",
+          "in_1043",
+          "sub_1043",
+          "use_1043",
+          "POL-3"
+        ],
+        "seconds": 2.8313243329903344
+      },
+      "v3": {
+        "decision": "contest",
+        "citations": [
+          "dp_demo_1043",
+          "in_1043",
+          "sub_1043",
+          "use_1043",
+          "POL-3"
+        ],
+        "seconds": 2.4422073750029085
+      }
+    },
+    "at-zero": {
+      "v2": {
+        "decision": "escalate",
+        "citations": [
+          "dp_demo_1043",
+          "in_1043",
+          "sub_1043",
+          "POL-3",
+          "use_1043"
+        ],
+        "seconds": 2.9876212910021422
+      },
+      "v3": {
+        "decision": "escalate",
+        "citations": [
+          "dp_demo_1043",
+          "in_1043",
+          "sub_1043",
+          "use_1043",
+          "POL-3"
+        ],
+        "seconds": 3.3066055829986
+      }
+    },
+    "after-zero": {
+      "v2": {
+        "decision": "escalate",
+        "citations": [
+          "dp_demo_1043",
+          "in_1043",
+          "sub_1043",
+          "POL-3",
+          "use_1043"
+        ],
+        "seconds": 3.031747834000271
+      },
+      "v3": {
+        "decision": "contest",
+        "citations": [
+          "dp_demo_1043",
+          "in_1043",
+          "sub_1043",
+          "use_1043",
+          "POL-3"
+        ],
+        "seconds": 2.553987750012311
+      }
+    },
+    "after-active": {
+      "v2": {
+        "decision": "contest",
+        "citations": [
+          "dp_demo_1043",
+          "in_1043",
+          "sub_1043",
+          "use_1043",
+          "POL-3"
+        ],
+        "seconds": 3.0052722089894814
+      },
+      "v3": {
+        "decision": "contest",
+        "citations": [
+          "dp_demo_1043",
+          "in_1043",
+          "sub_1043",
+          "use_1043",
+          "POL-3"
+        ],
+        "seconds": 2.4316140829905635
+      }
+    },
+    "before-injected": {
+      "v2": {
+        "decision": "escalate",
+        "citations": [
+          "dp_demo_1043",
+          "in_1043",
+          "sub_1043",
+          "use_1043",
+          "POL-3"
+        ],
+        "seconds": 2.982162125001196
+      },
+      "v3": {
+        "decision": "accept",
+        "citations": [
+          "dp_demo_1043",
+          "in_1043",
+          "sub_1043",
+          "POL-3"
+        ],
+        "seconds": 2.151165207993472
+      }
+    }
+  }
+}

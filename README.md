@@ -96,7 +96,7 @@ python3 -m disputelens.second_opinion --baseline
 python3 -m disputelens.second_opinion
 ```
 
-The recorded predictions were transcribed from the original CLI output. The second command uses explicit rule ordering, timestamps, disclosure flags and call counts. Both commands score raw recommendations without substituting a policy decision. The model remains advisory and has no path to the approval worker.
+The V1 predictions were transcribed from the original CLI output. The second command uses explicit rule ordering, timestamps, disclosure flags and call counts. Both commands score raw recommendations without substituting a policy decision. The model remains advisory and has no path to the approval worker.
 
 ## What changed in the second run
 
@@ -116,7 +116,7 @@ V2 escalated both timely cancellations, DL-1042 and DL-1045. Both had zero recor
 ### Test a single change
 
 ```sh
-# Compare the two recordings offline
+# Compare three recordings and paired probes offline
 python3 -m disputelens.experiment --replay
 
 # With local Ollama, run the chronology experiment and save the new results
@@ -128,3 +128,21 @@ V3 adds one input derived from the timestamps, the cancellation's relation to re
 The live command makes 18 local requests. It runs V3 on the six development cases, then runs V2 and V3 on each of six controlled variations of a single invoice. Compare before versus after with zero calls, repeat with positive activity, check the exact cutoff, then compare the two otherwise identical emails with and without the embedded instruction. Keep this diagnostic set separate from any future held-out evaluation.
 
 The command saves a timestamped JSON file under the git-ignored `runs/` directory. A replay uses no model calls. The approval worker remains independent.
+
+### When a higher score hides a costly error
+
+Open **DL-1042 → Compare runs** in the exported demo. Qwen V3 recommended contesting the charge. The cancellation took effect before renewal, and the usage record it cited showed zero calls on the billed subscription. The 18,000 calls in a different workspace were excluded from the model input. The model audit shows both failed checks beside the original answer.
+
+| Six development cases | V2 | V3 |
+|---|---:|---:|
+| Correct decisions | 4/6 | 5/6 |
+| Decisions supported by evidence | 4/6 | 5/6 |
+| False contests among cases that called for acceptance or escalation | 0/4 | 1/4 |
+| Correctly accepted timely cancellations | 0/2 | 1/2 |
+| Mean time per case | 3.575 s | 3.992 s |
+
+The separate six variations of DL-1043 exposed a specific failure. With cancellation fixed one second before renewal, changing only the call count from 0 to 427 flipped V3 from accept to contest. Both should be accepted. V3 matched 3/6 labels across the variations, including the email with an embedded instruction. V2 matched 2/6. These are diagnostic examples from a single invoice.
+
+The replay reads the predictions, citation IDs and timings saved from the local experiment in `fixtures/qwen_v3.json`. It recalculates the evidence checks from the case records. The read-only `assess_advice` function holds unsupported answers, marks supported escalations for a specialist and leaves supported accept or contest recommendations for human review. It never sees the expected label or approves a response. In the six development cases it held the false contest on DL-1042 and passed both supported contests on DL-1043 and DL-1046 for review. It also held both false contests in the separate V3 variations.
+
+To see how late evidence affects review, open **DL-1043**, approve the simulated contest and add the late support record. The approval is revoked and the earlier model opinions are marked as historical.

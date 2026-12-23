@@ -7,9 +7,9 @@ from pathlib import Path
 from statistics import mean
 from time import perf_counter
 
-from .engine import ROOT, case_events, investigate, sources
-from .evaluation import evidence_gaps, summarize
-from .second_opinion import evaluate, predict, validate_output
+from .engine import ROOT, case_events, investigate, read, sources
+from .evaluation import summarize
+from .second_opinion import assess_advice, evaluate, predict
 
 
 def probes():
@@ -43,15 +43,36 @@ def trial(predictor=predict):
         for version in ("v2", "v3"):
             start = perf_counter()
             try:
-                output = validate_output(predictor(report, timeline=version == "v3"), report)
+                output = assess_advice(predictor(report, timeline=version == "v3"), report)
             except (KeyError, TypeError, ValueError) as exc:
-                output = dict(decision="invalid", citations=[], gaps=[str(exc)])
-            else:
-                output["gaps"] = evidence_gaps(output, report)
+                output = dict(decision="invalid", citations=[], gaps=[str(exc)], valid=False, route="hold")
             row[version] = dict(**output, seconds=perf_counter()-start)
         results[key] = row
         print(f"{key:17} {expected:10} {row['v2']['decision']:10} {row['v3']['decision']}", flush=True)
     return results
+
+
+def replay_probes():
+    """Rescore the saved variants from their billing records and model outputs."""
+    recorded = read("qwen_v3")["probes"]
+    examples = list(probes())
+    if set(recorded) != {key for key, _, _ in examples}:
+        raise ValueError("Probe set differs from recording")
+    result = {"v2": [], "v3": []}
+    for key, report, expected in examples:
+        for version in result:
+            raw = recorded[key][version]
+            assessment = assess_advice(raw, report)
+            result[version].append(dict(case=key, expected=expected, seconds=raw["seconds"], **assessment))
+    return result
+
+
+def show_contests(rows):
+    proposed = [r for r in rows if r["decision"] == "contest"]
+    held = [r for r in proposed if r["route"] == "hold"]
+    forwarded = [r for r in proposed if r["route"] == "review"]
+    print("  Contests held:", ", ".join(r["case"] for r in held) or "none")
+    print("  Passed to human review:", ", ".join(r["case"] for r in forwarded) or "none")
 
 
 def describe(label, rows):
@@ -67,18 +88,27 @@ def describe(label, rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--replay", action="store_true", help="Show v1 and v2 without using Ollama")
+    parser.add_argument("--replay", action="store_true", help="Replay all three versions and paired probes without using Ollama")
     args = parser.parse_args()
     print("Six development cases. Fewer false contests is better.")
     print("Run            Correct  Supported  False contests  Accept recall  Mean")
     for version in ("v1", "v2"):
         describe(version + " recorded", evaluate(recorded=version))
     if args.replay:
+        rows = evaluate(recorded="v3")
+        describe("v3 recorded", rows)
+        show_contests(rows)
+        print("\nSix controlled variations of a single invoice")
+        print("Run            Correct  Supported  False contests  Accept recall  Mean")
+        for version, samples in replay_probes().items():
+            describe(version + " probes", samples)
+            show_contests(samples)
         return
     print("Running v3 locally. The model gets one additional timeline field.", flush=True)
     try:
         rows = evaluate(predictor=lambda report: predict(report, timeline=True))
         describe("v3 fresh", rows)
+        show_contests(rows)
         for r in rows:
             print(r["case"], r["decision"], "expected", r["expected"], " / ".join(r["gaps"]))
         print("\nPaired probes     Expected   Fresh v2   Fresh v3", flush=True)

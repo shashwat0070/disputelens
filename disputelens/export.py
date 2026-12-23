@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from .engine import ROOT, case_events
 from .workflow import Lab, WorkerCrash
+from .second_opinion import evaluate
 
 
 def replay(event, steps):
@@ -46,6 +47,12 @@ def make_graph(event):
 def build():
     template = (ROOT/"static"/"index.html").read_text(encoding="utf-8")
     data = {key: make_graph(ev) for key, ev in case_events().items()}
+    for version in ("v1", "v2", "v3"):
+        for row in evaluate(recorded=version):
+            entry = data[row["case"]]
+            entry.setdefault("opinions", {})[version] = {
+                k: row[k] for k in ("decision", "route", "gaps", "seconds", "citations")
+            }
     encoded = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
     return template.replace("/*DATA*/", encoded)
 

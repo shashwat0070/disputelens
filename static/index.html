@@ -54,6 +54,17 @@ ol{padding-left:19px;margin:13px 0 2px}li{padding:5px 0}
 @media(max-width:1130px){main{gap:18px;width:95%;grid-template-columns:238px minmax(0,1fr)}.layout{gap:14px;grid-template-columns:minmax(0,1fr) 214px}.inset{padding:17px}.tabs{gap:15px}.row{padding:13px}.panel .inset{padding:15px}}
 @media(max-width:950px){.layout{display:flex;flex-direction:column}.detailcol,.panel{width:100%}.panel{order:-1}.panel button:not(.reset){width:auto;display:inline-block;margin:8px 6px 0 0}.panel .sep{margin-top:10px;padding-top:10px}.panel .reset{width:auto;text-align:left;padding:0}.tip{display:none}}
 @media(max-width:710px){main{display:block;width:92%;margin-top:16px}#queue{display:flex;overflow:auto}.row{flex:0 0 192px}.listhead{display:flex;align-items:center;justify-content:space-between;padding:12px}.listhead select{width:130px;margin:0}.brand small,aside footer{display:none}.profile{margin-top:22px}.profile .price{font-size:13px}.price .sub{font-size:11px}.tabs{justify-content:space-between;gap:5px}.profile .sub{font-size:12px}.inset{padding:15px}.tabs button{font-size:12px}header{height:55px;padding:0 4%}.brand{font-size:17px}.row .spread:first-child{font-size:13px}.workspace{flex-wrap:wrap}}
+
+.auditline{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:15px;padding-top:12px;font-size:13px}
+.auditline button{padding:5px 10px;background:#f5f8fc;color:#164e99;white-space:nowrap}
+.auditline button:hover{background:#e2ecf9}
+.verdict{color:#14655a;font-weight:600}.hold{color:#9c451c}
+.auditrow{padding:15px 0;border-top:1px solid var(--line);margin-top:14px}
+.auditrow p{font-size:13px;margin:6px 0;color:var(--muted)}
+.auditrow code{display:inline-block;margin:3px 3px 0 0}.auditrow:last-child{padding-bottom:0}
+.auditrow .spread{flex-wrap:wrap;gap:7px}.auditrow summary{cursor:pointer;font-size:12px;color:#1553a3}
+.tabs{flex-wrap:wrap;gap:0 16px}
+@media(max-width:510px){.auditline{align-items:start;flex-direction:column;gap:6px}.tabs{gap:0 10px}}
 </style>
 </head>
 <body>
@@ -86,11 +97,39 @@ function evidence(c){
  if(c.message?.length)s+='<div class="box inset source"><div class="spread"><h3>Customer email</h3><small>Untrusted text</small></div>'+c.message.map(m=>'<p style="margin:10px 0">“'+escapeText(m.body)+'”</p><code>'+escapeText(m.id)+'</code>').join('')+'<p class="sub" style="margin-top:9px">Email can inform a reviewer. It cannot authorize a response.</p></div>';
  return s+'<div class="box inset source"><h3>Source records</h3>'+facts(c.facts.filter(f=>f.source!=='Policy'))+'</div>';
 }
+function routeText(r){
+ if(r.route==='hold')return 'Held for investigation';
+ return r.route==='specialist'?'Specialist review':'Ready for human review';
+}
+function auditLine(c,r){
+ if(c.amendment)return '<div class="auditline">New evidence arrived. The recorded opinions are out of date.</div>';
+ return '<div class="auditline"><span>Qwen V3 · '+escapeText(r.decision)+' &nbsp; <span class="verdict '+(r.route==='hold'?'hold':'')+'">'+routeText(r)+'</span></span><button data-tab="Model audit">Compare runs</button></div>';
+}
+function audit(obj,c){
+ const reason={
+  'canceled by renewal':'Cancellation was effective by renewal.',
+  'no qualifying Usage record':'There was no positive usage on the billed subscription.',
+  'missing Usage citation':'The answer omitted the usage citation.',
+  'no unique invoice':'The payment did not resolve to a single invoice.',
+  'no unresolved exception':'The available records already resolve the case under this policy.',
+  'renewal disclosure absent':'The renewal disclosure is missing.'
+ };
+ let s='<div class="box inset"><div class="spread"><h2>Recorded opinions</h2><small>Qwen 2.5 · 3B</small></div>';
+ s+='<p class="sub" style="margin:7px 0 12px">Original evidence · '+escapeText(obj.case.revision.slice(0,8))+' · Model outputs cannot authorize a payment action.</p>';
+ if(c.amendment)s+='<p class="note">Historical results only. The later refund commitment was never shown to the model.</p>';
+ for(const version of ['v3','v2','v1']){
+  const r=obj.opinions[version];
+  s+='<section class="auditrow"><div class="spread"><div class="flex"><strong>'+version.toUpperCase()+'</strong>'+tag(r.decision)+'</div><span class="verdict '+(r.route==='hold'?'hold':'')+'">'+(c.amendment?'Superseded':routeText(r))+'</span></div>';
+  s+='<p>'+escapeText(r.gaps.map(g=>reason[g]||g).join(' ')||'The cited records meet the requirements for this recommendation.')+'</p>';
+  s+='<details><summary>'+r.citations.length+' citations · '+r.seconds.toFixed(2)+' seconds</summary>'+r.citations.map(key=>'<code>'+escapeText(key)+'</code>').join('')+'</details></section>';
+ }
+ return s+'</div><div class="box inset" style="margin-top:14px"><h3>What changed?</h3><p class="sub" style="margin-top:8px">V1 used text records. V2 added explicit policy steps and structured evidence. V3 added the timing of cancellation relative to renewal. All three answers are checked against the same evidence rules.</p></div>';
+}
 function controls(c,mode){
  let copy='',actions='';
  switch(mode){
  case 'review':
-  copy=c.decision==='escalate'?'A specialist must resolve this case. No approval is available.':'Review the supporting records and decide whether to authorize a simulated action.';
+  copy=c.decision==='escalate'?'A specialist must resolve this case. No approval is available.':'These controls apply only to the policy recommendation. Check the evidence before approving.';
   if(c.decision!=='escalate')actions+=action('approved',c.decision==='accept'?'Approve acceptance':'Approve contest',true);
   actions+=action('refer','Refer to specialist',c.decision==='escalate');break;
  case 'approved':copy='The current evidence is approved. Run the worker or test a failure.';
@@ -111,12 +150,13 @@ function draw(){
  el('count').textContent=keys.length;
  el('queue').innerHTML=keys.map(k=>{const r=cases[k].case;return '<button class="row" data-case="'+k+'" aria-current="'+(k===current)+'"><span class="spread"><span>'+escapeText(r.name)+'</span><b>'+money(r.amount)+'</b></span><span class="spread"><small>DL-'+k+'</small><small>'+(!modes[k]||modes[k]==='review'?r.decision[0].toUpperCase()+r.decision.slice(1):statusNames[modes[k]])+'</small></span></button>'}).join('');
  const mode=modes[current]||'review',obj=cases[current],stage=obj.states[mode],c={...obj.case,...stage,...stage.amendment};
- const nav=['Evidence','Review memo','Activity'].map(t=>'<button class="'+(t===page?'on':'')+'" data-tab="'+t+'" aria-pressed="'+(t===page)+'">'+t+'</button>').join('');
+ const nav=['Evidence','Model audit','Review memo','Activity'].map(t=>'<button class="'+(t===page?'on':'')+'" data-tab="'+t+'" aria-pressed="'+(t===page)+'">'+t+'</button>').join('');
  let content=evidence(c);
+ if(page==='Model audit')content=audit(obj,c);
  if(page==='Review memo')content='<div class="box inset"><h2>Internal review memo</h2><p style="margin:10px 0">'+escapeText(c.reason)+'</p><p class="sub">Only verified case records are cited below. This draft stays internal.</p>'+facts(c.facts)+'</div>';
  if(page==='Activity')content='<div class="box inset"><h2>Case activity</h2><ol>'+c.log.map(n=>'<li>'+escapeText(n)+'</li>').join('')+'</ol></div>';
  el('detail').innerHTML='<div class="spread profile"><div><span class="caption">DL-'+current+' &nbsp; / &nbsp; USD</span><h1>'+escapeText(c.name)+'</h1><div class="sub">Subscription canceled</div></div><div class="price"><div class="caption">Amount disputed</div><h1>'+money(c.amount)+'</h1><div class="sub">Due '+escapeText(c.due)+'</div></div></div>'+
- '<div class="layout"><div class="detailcol"><div class="box inset advice"><div class="spread"><span class="caption">Recommendation</span>'+tag(c.decision)+'</div><h2>'+escapeText(c.title)+'</h2><p>'+escapeText(c.reason)+'</p></div><div class="tabs">'+nav+'</div>'+content+'</div><div class="panel">'+controls(c,mode)+'</div></div>';
+ '<div class="layout"><div class="detailcol"><div class="box inset advice"><div class="spread"><span class="caption">Policy recommendation</span>'+tag(c.decision)+'</div><h2>'+escapeText(c.title)+'</h2><p>'+escapeText(c.reason)+'</p>'+auditLine(c,obj.opinions.v3)+'</div><div class="tabs">'+nav+'</div>'+content+'</div><div class="panel">'+controls(c,mode)+'</div></div>';
 }
 document.addEventListener('click',e=>{
  const btn=e.target.closest('button');if(!btn)return;

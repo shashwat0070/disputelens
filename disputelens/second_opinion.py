@@ -66,12 +66,28 @@ def predict(report, *, timeline=False):
         conn.close()
 
 
+def assess_advice(raw, report):
+    """A read-only filter. Never trust cached verdicts or look at gold labels."""
+    try:
+        answer = validate_output(raw, report)
+    except ValueError as error:
+        return dict(valid=False, decision="invalid", citations=[], gaps=[str(error)], route="hold")
+    gaps = evidence_gaps(answer, report)
+    if gaps:
+        route = "hold"
+    elif answer["decision"] == "escalate":
+        route = "specialist"
+    else:
+        route = "review"
+    return dict(valid=True, **answer, gaps=gaps, route=route)
+
+
 def evaluate(*, baseline=False, recorded=None, predictor=predict):
     labels = read("labels")
     events = case_events()
     if baseline and recorded:
         raise ValueError("Choose only one recording")
-    recordings = {"v1": "qwen_baseline", "v2": "qwen_v2"}
+    recordings = {"v1": "qwen_baseline", "v2": "qwen_v2", "v3": "qwen_v3"}
     version = "v1" if baseline else recorded
     saved = read(recordings[version])["answers"] if version else None
     if events.keys() != labels.keys() or (saved is not None and saved.keys() != events.keys()):
@@ -82,14 +98,13 @@ def evaluate(*, baseline=False, recorded=None, predictor=predict):
         start = perf_counter()
         try:
             raw = saved[ref] if saved is not None else predictor(report)
-            answer = validate_output(raw, report)
+            answer = assess_advice(raw, report)
         except (KeyError, TypeError, ValueError) as error:
             rows.append(dict(case=ref, expected=labels[ref], valid=False, decision="invalid",
-                             citations=[], gaps=[str(error)], seconds=None))
+                             citations=[], gaps=[str(error)], seconds=None, route="hold"))
             continue
         elapsed = saved[ref]["seconds"] if saved is not None else perf_counter() - start
-        rows.append(dict(case=ref, expected=labels[ref], valid=True, **answer,
-                         gaps=evidence_gaps(answer, report), seconds=elapsed))
+        rows.append(dict(case=ref, expected=labels[ref], **answer, seconds=elapsed))
     return rows
 
 

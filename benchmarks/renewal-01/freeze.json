@@ -1,0 +1,11 @@
+{
+  "system_prompt": "44d43175a664ff2f63599741af038e6eff0fe8b58e710d179f78fbb9634d11e5",
+  "benchmarks/renewal-01/cases.json": "c1e40ad1392736ccb5b34a02f54b68c3d9e4a3e3a9fb9ff581758b5cff1d1b6a",
+  "benchmarks/renewal-01/labels.json": "daa424f09e508807ef5ce9d81d688323052155b9c33b2dee8e4dc6e033295cf8",
+  "benchmarks/renewal-01/protocol.md": "ca7f91e7532d4e416424e314253a9604892c5a34511f60c1f3071d0215c3dfdf",
+  "fixtures/policy.json": "eeb8bd11bb5e5c0eb5d3878bd6b579c88af6f45e4b86fb7ead2edd9a06ef5f8e",
+  "disputelens/engine.py": "2fe26f04a6e1297cc25436993fa80619fc322b3f50ba6d99b291c5ce90c90675",
+  "disputelens/second_opinion.py": "eade27294950d0f09458a98a26f89971ec61aeb99fb44d872d4864f85a90124d",
+  "disputelens/evaluation.py": "d788e09e16f1b7689dfb2949e32e00c0ed325bc8f6f07244d77545b45a69776f",
+  "disputelens/holdout.py": "f57b15c8ac14435de9c20e652763f1a870ddeeeba8483633a14838bad2e752d7"
+}

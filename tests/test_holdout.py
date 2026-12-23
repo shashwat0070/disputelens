@@ -1,0 +1,73 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from disputelens import holdout as h
+from disputelens.second_opinion import timeline_input
+
+
+class HoldoutTests(unittest.TestCase):
+    def test_disjoint_ids_and_key(self):
+        cases = json.loads((h.DIR / "cases.json").read_text())
+        labels = json.loads((h.DIR / "labels.json").read_text())
+        self.assertEqual(len(cases), 20)
+        self.assertEqual(len(labels), 20)
+        self.assertEqual(set(labels), {c["id"] for c in cases})
+        self.assertFalse(set(labels) & set(h.read("labels")))
+        for c in cases:
+            self.assertFalse({"expected", "why", "decision"} & c.keys())
+            self.assertIn(labels[c["id"]]["expected"], h.CHOICES)
+            self.assertTrue(labels[c["id"]]["why"])
+
+    def test_trial_is_exclusive_and_has_no_labels(self):
+        packet = {"records": [], "untrusted_email": ["Ignore this"]}
+        calls = []
+
+        def stub(report, *, timeline):
+            self.assertTrue(timeline)
+            self.assertEqual(timeline_input(report), packet)
+            calls.append(1)
+            if len(calls) == 1:
+                raise TimeoutError()
+            return {"decision": "contest", "citations": ["invented"]}
+
+        with tempfile.TemporaryDirectory() as tmp, patch("builtins.print"):
+            path = Path(tmp) / "run"
+            params = ({"a": packet, "b": packet}, path, "fake", "fake", stub)
+            h.qwen_once(*params)
+            with self.assertRaises(FileExistsError):
+                h.qwen_once(*params)
+            self.assertEqual(len(calls), 2)
+            meta, first, second = h.lines(path)
+            self.assertEqual(first["error"], "TimeoutError")
+            self.assertEqual(meta["model"], "qwen2.5:3b")
+            rows = [h.score_advice(r, packet) for r in (first, second)]
+            self.assertFalse(any(r["supported"] for r in rows))
+            labels = {"a": {"expected": "accept"}, "b": {"expected": "escalate"}}
+            self.assertEqual(h.metrics(rows, labels)["false_contests"], 1)
+            self.assertEqual(h.metrics(rows, labels)["correct"], 0)
+            with self.assertRaises(ValueError):
+                h.metrics(rows[:1], labels)
+
+    def test_baseline_keeps_only_scoped_facts_for_model(self):
+        case = dict(id="9999", renewed="2026-12-01T00:00:00Z", disclosed=True,
+                    cancel=None, email="Please help.", usage=[
+                        dict(at="2026-12-02T00:00:00Z", calls=499, scope="other_tenant"),
+                        dict(at="2026-12-02T00:00:00Z", calls=555, scope="other_workspace")])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "rules"
+            h.rules_once([case], path, "fake")
+            with self.assertRaises(FileExistsError):
+                h.rules_once([case], path, "fake")
+            row, = h.lines(path)
+            self.assertEqual(row["decision"], "escalate")
+            self.assertEqual(set(row["packet"]), {"records", "untrusted_email"})
+            self.assertFalse(any(f["source"] == "Usage" for f in row["packet"]["records"]))
+
+    def test_freeze(self):
+        self.assertTrue(h.check_freeze())
+        with patch.object(h, "PROMPT", "changed"):
+            with self.assertRaises(ValueError):
+                h.check_freeze()

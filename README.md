@@ -74,3 +74,26 @@ python3.13 -m venv .venv
 The final command is a stdio MCP server for a client to launch from this directory. The test opens a real session and calls all four tools.
 
 For a separate optional second opinion, start Ollama with the local `qwen2.5:3b` model available and run `python3 -m disputelens.second_opinion`. No hosted model is called. The adapter only sees scoped records and untrusted email. It validates that cited IDs exist. A valid ID alone cannot establish that a claim is supported. The six labels are illustrative, too small for a general accuracy claim.
+
+## What the first Qwen run missed
+
+The initial local Qwen 2.5 3B run chose **contest on all six cases**. It matched two labels and returned valid citation IDs on every case. In DL-1044 the model cited only the policy even though two invoices matched the payment. In DL-1043 and DL-1046 it predicted the right decision but omitted the positive usage record required to justify it.
+
+| Metric | Recorded v1 run |
+| --- | ---: |
+| Decisions matching the six example labels | 2/6 |
+| Valid format and in-scope citation IDs | 6/6 |
+| Incorrect contests among accept or escalate cases | 4/4 |
+| Decisions supported by cited records under the new checks | 0/6 |
+
+The last row is a retrospective check. It requires the cited records to cover the relevant policy conditions, including a positive usage record for a contest. It does not assess arbitrary prose. A correct disposition can still have an incomplete evidence packet. These results are from one small synthetic development set.
+
+```sh
+# Rescore the recorded v1 answers without calling any model
+python3 -m disputelens.second_opinion --baseline
+
+# Run the updated prompt and structured evidence on local Ollama
+python3 -m disputelens.second_opinion
+```
+
+The recorded predictions were transcribed from the original CLI output. The second command uses explicit rule ordering, timestamps, disclosure flags and call counts. Both commands score raw recommendations without substituting a policy decision. No v2 accuracy is claimed until a fresh run is measured. The model remains advisory and has no path to the approval worker.

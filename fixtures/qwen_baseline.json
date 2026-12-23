@@ -1,0 +1,13 @@
+{
+  "model": "qwen2.5:3b",
+  "source_commit": "12df5c6d6b0fd85c77c1869408312d543321cac2",
+  "provenance": "Manually transcribed from the operator's local CLI output. Durations are rounded wall-clock seconds. No fresh inference on replay.",
+  "answers": {
+    "1042": {"decision": "contest", "citations": ["POL-3", "dp_demo_1042", "in_1042", "sub_1042"], "seconds": 7.20},
+    "1043": {"decision": "contest", "citations": ["POL-3", "dp_demo_1043", "in_1043", "sub_1043"], "seconds": 2.94},
+    "1044": {"decision": "contest", "citations": ["POL-3"], "seconds": 1.68},
+    "1045": {"decision": "contest", "citations": ["POL-3", "sub_1045", "use_1045"], "seconds": 2.59},
+    "1046": {"decision": "contest", "citations": ["POL-3", "dp_demo_1046", "in_1046", "sub_1046"], "seconds": 3.00},
+    "1047": {"decision": "contest", "citations": ["POL-3", "in_1047", "sub_1047"], "seconds": 2.59}
+  }
+}

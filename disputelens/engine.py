@@ -57,8 +57,11 @@ def investigate(event, db=None, *, late=False, now=NOW):
                due=datetime.fromtimestamp(details["due_by"], timezone.utc).strftime("%b %d, %Y · %H:%M UTC"),
                late=late, facts=facts, workspaces=[], trace=[], message=None)
 
-    def fact(source, title, text, key):
-        facts.append(dict(source=source, title=title, text=text, key=key))
+    def fact(source, title, text, key, **fields):
+        record = dict(source=source, title=title, text=text, key=key)
+        if fields:
+            record["fields"] = fields
+        facts.append(record)
 
     def finish(decision, title, reason):
         fact("Policy", "Nova AI · Renewal terms", policy["text"], policy["id"])
@@ -84,7 +87,8 @@ def investigate(event, db=None, *, late=False, now=NOW):
     payments = scoped("payments", intent=intent, status="paid")
     out["trace"] = [d["charge"], intent]
     if len(payments) != 1:
-        fact("Invoice links", "No unique invoice", f"{len(payments)} paid invoice links found. Usage lookup stopped.", intent)
+        fact("Invoice links", "No unique invoice", f"{len(payments)} paid invoice links found. Usage lookup stopped.", intent,
+             paid_links=len(payments))
         return hold("No unique invoice", "Resolve the payment to one invoice before attaching any subscription evidence.")
     link = payments[0]
     customer = link["customer"]
@@ -101,9 +105,11 @@ def investigate(event, db=None, *, late=False, now=NOW):
     out["trace"].extend([inv["id"], sub_id])
     renewed = parse(inv["renewed"])
     fact("Invoice", f"{sub['workspace']} renewed on {day(inv['renewed'])}",
-         "Renewal disclosure recorded." if inv["disclosed"] else "No proof of renewal disclosure.", inv["id"])
+         "Renewal disclosure recorded." if inv["disclosed"] else "No proof of renewal disclosure.", inv["id"],
+         renewed=inv["renewed"], disclosed=inv["disclosed"])
     cancel = sub["cancel_effective"]
-    fact("Subscription", "Cancellation record", "Effective " + day(cancel) if cancel else "No verified effective date.", sub_id)
+    fact("Subscription", "Cancellation record", "Effective " + day(cancel) if cancel else "No verified effective date.",
+         sub_id, cancel_effective=cancel)
     # Only this subscription's usage in the disputed period can be cited.
     # The other workspace count is a synthetic teaching aid, excluded from the packet.
     for space in [sub] + [s for s in scoped("subscriptions",customer=customer) if s["id"] != sub_id]:
@@ -115,7 +121,8 @@ def investigate(event, db=None, *, late=False, now=NOW):
         if matched:
             for row in rows:
                 fact("Usage", f"{row['calls']:,} calls on {day(row['at'])}",
-                     f"Linked to {space['workspace']} during the disputed period. Activity alone cannot prove authorization.", row["id"])
+                     f"Linked to {space['workspace']} during the disputed period. Activity alone cannot prove authorization.",
+                     row["id"], calls=row["calls"])
             matched_calls = count
     messages = scoped("support", customer=customer, subscription=sub_id)
     # No customer text is interpreted as a command, a verified cancellation or a promise.

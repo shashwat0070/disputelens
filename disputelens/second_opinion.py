@@ -4,7 +4,7 @@ import json
 from http.client import HTTPConnection, HTTPException
 from time import perf_counter
 
-from .engine import case_events, investigate, read
+from .engine import case_events, investigate, parse, read
 from .evaluation import evidence_gaps, summarize
 
 
@@ -38,9 +38,23 @@ Return JSON only. Use a decision of accept, contest or escalate and a citations
 array of record key strings. Never invent keys."""
 
 
-def predict(report):
+def timeline_input(report):
+    """Add only a timestamp comparison. No policy, label or verdict is computed here."""
+    payload = model_input(report)
+    fields = {r["source"]: r.get("fields", {}) for r in payload["records"]}
+    renewal = fields.get("Invoice", {}).get("renewed")
+    cancelled = fields.get("Subscription", {}).get("cancel_effective")
+    if renewal and cancelled:
+        delta = parse(cancelled) - parse(renewal)
+        payload["cancellation_relative_to_renewal"] = (
+            "before" if delta.total_seconds() < 0 else "after" if delta.total_seconds() > 0 else "at"
+        )
+    return payload
+
+
+def predict(report, *, timeline=False):
     body = dict(model="qwen2.5:3b", stream=False, format="json", options={"temperature": 0},
-                system=PROMPT, prompt=json.dumps(model_input(report)))
+                system=PROMPT, prompt=json.dumps(timeline_input(report) if timeline else model_input(report)))
     conn = HTTPConnection("127.0.0.1", 11434, timeout=90)
     try:
         conn.request("POST", "/api/generate", json.dumps(body), {"Content-Type": "application/json"})
@@ -52,24 +66,28 @@ def predict(report):
         conn.close()
 
 
-def evaluate(*, baseline=False, predictor=predict):
+def evaluate(*, baseline=False, recorded=None, predictor=predict):
     labels = read("labels")
     events = case_events()
-    saved = read("qwen_baseline")["answers"] if baseline else None
-    if events.keys() != labels.keys() or (baseline and saved.keys() != events.keys()):
+    if baseline and recorded:
+        raise ValueError("Choose only one recording")
+    recordings = {"v1": "qwen_baseline", "v2": "qwen_v2"}
+    version = "v1" if baseline else recorded
+    saved = read(recordings[version])["answers"] if version else None
+    if events.keys() != labels.keys() or (saved is not None and saved.keys() != events.keys()):
         raise ValueError("Cases, labels and replay must cover the same IDs")
     rows = []
     for ref, event in events.items():
         report = investigate(event)
         start = perf_counter()
         try:
-            raw = saved[ref] if baseline else predictor(report)
+            raw = saved[ref] if saved is not None else predictor(report)
             answer = validate_output(raw, report)
         except (KeyError, TypeError, ValueError) as error:
             rows.append(dict(case=ref, expected=labels[ref], valid=False, decision="invalid",
                              citations=[], gaps=[str(error)], seconds=None))
             continue
-        elapsed = saved[ref]["seconds"] if baseline else perf_counter() - start
+        elapsed = saved[ref]["seconds"] if saved is not None else perf_counter() - start
         rows.append(dict(case=ref, expected=labels[ref], valid=True, **answer,
                          gaps=evidence_gaps(answer, report), seconds=elapsed))
     return rows

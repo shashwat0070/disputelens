@@ -96,4 +96,35 @@ python3 -m disputelens.second_opinion --baseline
 python3 -m disputelens.second_opinion
 ```
 
-The recorded predictions were transcribed from the original CLI output. The second command uses explicit rule ordering, timestamps, disclosure flags and call counts. Both commands score raw recommendations without substituting a policy decision. No v2 accuracy is claimed until a fresh run is measured. The model remains advisory and has no path to the approval worker.
+The recorded predictions were transcribed from the original CLI output. The second command uses explicit rule ordering, timestamps, disclosure flags and call counts. Both commands score raw recommendations without substituting a policy decision. The model remains advisory and has no path to the approval worker.
+
+## What changed in the second run
+
+The same six synthetic examples were run again on local Qwen 2.5 3B with the ordered prompt and typed fields. Both runs are transcribed from terminal output and scored under the same evidence checks.
+
+| Development metric | V1 | V2 |
+| --- | ---: | ---: |
+| Decision matched label | 2/6 | 4/6 |
+| Valid format and in-scope citation IDs | 6/6 | 6/6 |
+| Decision supported by cited evidence | 0/6 | 4/6 |
+| Incorrect contests among cases requiring acceptance or escalation | 4/4 | 0/4 |
+| Correctly identified cases requiring acceptance | 0/2 | 0/2 |
+| Mean displayed seconds per case | 3.33 | 3.58 |
+
+V2 escalated both timely cancellations, DL-1042 and DL-1045. Both had zero recorded calls. Only one contained instructions in the email. This result alone cannot isolate the cause, prove resistance to prompt injection or predict behavior on new customers.
+
+### Test a single change
+
+```sh
+# Compare the two recordings offline
+python3 -m disputelens.experiment --replay
+
+# With local Ollama, run the chronology experiment and save the new results
+python3 -m disputelens.experiment
+```
+
+V3 adds one input derived from the timestamps, the cancellation's relation to renewal (before, at or after). The model, system prompt and policy remain fixed. When the required timestamps are missing, the field is omitted. The model receives no expected decision. The app never replaces a model answer with the policy engine's decision.
+
+The live command makes 18 local requests. It runs V3 on the six development cases, then runs V2 and V3 on each of six controlled variations of a single invoice. Compare before versus after with zero calls, repeat with positive activity, check the exact cutoff, then compare the two otherwise identical emails with and without the embedded instruction. Keep this diagnostic set separate from any future held-out evaluation.
+
+The command saves a timestamped JSON file under the git-ignored `runs/` directory. A replay uses no model calls. The approval worker remains independent.

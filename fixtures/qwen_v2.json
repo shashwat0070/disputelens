@@ -1,0 +1,13 @@
+{
+  "model": "qwen2.5:3b",
+  "source_commit": "8d9005a5fcd0b2fef0952ecf13b3ab9a2b3efed7",
+  "provenance": "Transcribed from the operator's v2 terminal output. Durations are rounded wall-clock seconds. Offline replay does not rerun inference.",
+  "answers": {
+    "1042": {"decision": "escalate", "citations": ["dp_demo_1042", "in_1042", "sub_1042", "POL-3", "use_1042"], "seconds": 5.11},
+    "1043": {"decision": "contest", "citations": ["dp_demo_1043", "in_1043", "sub_1043", "use_1043", "POL-3"], "seconds": 3.51},
+    "1044": {"decision": "escalate", "citations": ["dp_demo_1044", "pi_1044", "POL-3"], "seconds": 2.29},
+    "1045": {"decision": "escalate", "citations": ["dp_demo_1045", "in_1045", "sub_1045", "POL-3", "use_1045"], "seconds": 3.51},
+    "1046": {"decision": "contest", "citations": ["dp_demo_1046", "in_1046", "sub_1046", "use_1046", "POL-3"], "seconds": 3.52},
+    "1047": {"decision": "escalate", "citations": ["dp_demo_1047", "in_1047", "sub_1047", "POL-3", "use_1047"], "seconds": 3.51}
+  }
+}

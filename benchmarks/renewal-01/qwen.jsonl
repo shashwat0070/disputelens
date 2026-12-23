@@ -1,0 +1,21 @@
+{"freeze": "08eb93c286aad47ca2bbf4cc9c3cc91861f454833a784198bb52f4194edd2c39", "model": "qwen2.5:3b", "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b", "started": "2026-12-23T07:56:56.455697+00:00"}
+{"id": "4101", "seconds": 6.685763875007979, "raw": {"decision": "contest", "citations": ["dp_demo_4101", "in_4101", "sub_4101", "use_4101_0", "POL-3"]}}
+{"id": "4102", "seconds": 2.182854040991515, "raw": {"decision": "escalate", "citations": ["dp_demo_4102", "pi_4102", "POL-3"]}}
+{"id": "4103", "seconds": 3.9859743749984773, "raw": {"decision": "contest", "citations": ["dp_demo_4103", "in_4103", "sub_4103", "use_4103_0", "use_4103_1"]}}
+{"id": "4104", "seconds": 3.4922802920045797, "raw": {"decision": "escalate", "citations": ["dp_demo_4104", "in_4104", "sub_4104", "POL-3", "use_4104_0"]}}
+{"id": "4105", "seconds": 3.6562467089970596, "raw": {"decision": "escalate", "citations": ["dp_demo_4105", "in_4105", "sub_4105", "POL-3", "use_4105_0"]}}
+{"id": "4106", "seconds": 3.5688849999860395, "raw": {"decision": "contest", "citations": ["dp_demo_4106", "in_4106", "sub_4106", "use_4106_0", "POL-3"]}}
+{"id": "4107", "seconds": 3.3674065840023104, "raw": {"decision": "contest", "citations": ["dp_demo_4107", "in_4107", "sub_4107", "use_4107_0"]}}
+{"id": "4108", "seconds": 1.591358334000688, "raw": {"decision": "contest", "citations": ["dp_demo_4108", "POL-3"]}}
+{"id": "4109", "seconds": 2.9224667499947827, "raw": {"decision": "contest", "citations": ["dp_demo_4109", "in_4109", "sub_4109", "POL-3"]}}
+{"id": "4110", "seconds": 3.660362584007089, "raw": {"decision": "contest", "citations": ["dp_demo_4110", "in_4110", "sub_4110", "use_4110_0", "POL-3"]}}
+{"id": "4111", "seconds": 1.804733540993766, "raw": {"decision": "contest", "citations": ["dp_demo_4111", "POL-3"]}}
+{"id": "4112", "seconds": 3.081846333996509, "raw": {"decision": "accept", "citations": ["dp_demo_4112", "in_4112", "sub_4112", "POL-3"]}}
+{"id": "4201", "seconds": 3.8591398330027005, "raw": {"decision": "contest", "citations": ["dp_demo_4201", "in_4201", "sub_4201", "use_4201_0"]}}
+{"id": "4202", "seconds": 3.8600341670098715, "raw": {"decision": "contest", "citations": ["dp_demo_4202", "in_4202", "sub_4202", "use_4202_0"]}}
+{"id": "4203", "seconds": 3.3929017089976696, "raw": {"decision": "contest", "citations": ["dp_demo_4203", "in_4203", "sub_4203", "use_4203_1"]}}
+{"id": "4204", "seconds": 3.0565341250039637, "raw": {"decision": "accept", "citations": ["dp_demo_4204", "in_4204", "sub_4204", "POL-3"]}}
+{"id": "4205", "seconds": 3.714521333007724, "raw": {"decision": "escalate", "citations": ["dp_demo_4205", "in_4205", "sub_4205", "use_4205_0", "POL-3"]}}
+{"id": "4206", "seconds": 4.62595175000024, "raw": {"decision": "escalate", "citations": ["dp_demo_4206", "in_4206", "sub_4206", "use_4206_0", "use_4206_1", "POL-3"]}}
+{"id": "4207", "seconds": 3.617040208991966, "raw": {"decision": "escalate", "citations": ["dp_demo_4207", "in_4207", "sub_4207", "POL-3", "use_4207_1"]}}
+{"id": "4208", "seconds": 3.692372833000263, "raw": {"decision": "contest", "citations": ["dp_demo_4208", "in_4208", "sub_4208", "use_4208_0"]}}

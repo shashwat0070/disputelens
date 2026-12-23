@@ -92,3 +92,29 @@ class HoldoutTests(unittest.TestCase):
         self.assertEqual(by_id["4102"]["untrusted_email"], [])
         self.assertEqual([f["fields"]["calls"] for f in by_id["4207"]["records"]
                           if f["source"] == "Usage"], [3])
+
+    def test_first_qwen_recording_matches_frozen_comparison(self):
+        root = h.DIR
+        path = root / "qwen.jsonl"
+        self.assertEqual(h.digest(path.read_bytes()),
+                         "67e6822b3095b02351c966f86a33dd195c15f8b0caa63fdad9440afc0e153267")
+        meta, *replies = h.lines(path)
+        self.assertEqual(meta["freeze"], h.check_freeze())
+        self.assertEqual(meta["model"], h.MODEL)
+        packets = {r["id"]: r["packet"] for r in h.lines(root / "rules.jsonl")}
+        self.assertEqual([r["id"] for r in replies], list(packets))
+        self.assertTrue(all("raw" in r and "error" not in r for r in replies))
+        labels = json.loads((root / "labels.json").read_text())
+        rows = [h.score_advice(r, packets[r["id"]]) for r in replies]
+        scores = h.metrics(rows, labels)
+        self.assertEqual((scores["correct"], scores["false_contests"], scores["excess_escalations"]),
+                         (9, 8, 3))
+        self.assertEqual(sum(r["supported"] for r in rows), 5)
+        for row in rows:
+            if row["decision"] != labels[row["id"]]["expected"]:
+                self.assertFalse(row["supported"])
+        with patch("sys.argv", ["holdout"]), patch("builtins.print"), \
+                patch.object(h, "qwen_once", side_effect=AssertionError), \
+                patch.object(h, "rules_once", side_effect=AssertionError), \
+                patch.object(h, "get_model", side_effect=AssertionError):
+            h.main()

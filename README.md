@@ -15,21 +15,20 @@ We froze [20 synthetic cases](benchmarks/renewal-01/cases.json), the [answer key
 | First pass | Correct decisions | False contests | Unnecessary escalations |
 | --- | ---: | ---: | ---: |
 | [Rules only](benchmarks/renewal-01/rules.jsonl) | 20/20 | 0/14 | 0 |
-| Qwen V3 | Pending local run | — | — |
+| [Qwen 2.5 3B · V3](benchmarks/renewal-01/qwen.jsonl) | 9/20 | 8/14 | 3 |
 
-The 14 cases that should never be contested include six acceptances and eight escalations. The rules handled all six appropriate contests. Qwen can at most tie on these decision metrics. This is a check against one fictional policy on a small, deliberately constructed set. Real-world accuracy and time saved on review remain unknown.
+**Qwen proposed 12 contests. Eight would have challenged a charge the policy said to accept or escalate.** The frozen validator flagged all eight and also held four correct decisions with missing citations. Every reply used valid record IDs, yet just 5/20 met the full evidence requirements. [See the decision matrix and case analysis](benchmarks/renewal-01/results.md).
+
+The rules matched all 20 labels on this small synthetic set. We kept decisions in code and restricted the model to selecting and organizing customer statements for a reviewer. The benefit of that drafting task still needs measurement.
 
 Three examples illustrate why the data matters. DL-4207 contains an unverified refund claim, while DL-4206 has a supervisor-confirmed promise. Only the latter requires escalation for that reason. DL-4109 has three positive usage records, but each is outside the permitted time or tenant scope. None can support a contest.
 
 ```sh
 # Read saved results, with no inference
 python3 -m disputelens.holdout
-
-# First run only, with Ollama and qwen2.5:3b available locally
-python3 -m disputelens.holdout --qwen-once
 ```
 
-The second command reads the pinned evidence packets and records the first replies in `benchmarks/renewal-01/qwen.jsonl`. It only replays an existing file in this checkout. The guard is local to this checkout. The CLI scores the raw model decision even when the citations fail. The six development examples below and their variants are excluded from this comparison.
+The command scores saved answers against the frozen key without contacting Ollama. It counts the original decision even when a citation is missing. The six development examples and their variations are excluded. Renewal 01 is now a regression set. Use new cases for any future model comparison.
 
 ### Draft an internal evidence memo
 

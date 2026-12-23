@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>DisputeLens · Nova AI</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142c40;--muted:#567083;--line:#d9e3e9;--accent:#155ace;--bg:#f5f8fa}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.52 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,select{font:inherit;cursor:pointer;color:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 13px;font-weight:550}
+button:hover,select:hover{border-color:#8ca3b9;background:#f2f7fd}
+button:focus-visible,select:focus-visible{outline:3px solid #59acf0;outline-offset:3px}
+header,.flex,.spread,.brand,.tabs{display:flex;align-items:center;gap:12px}.spread,header{justify-content:space-between}
+header{height:68px;padding:0 max(4vw,22px);background:#10283d;color:white}.brand{font-size:20px;letter-spacing:-.6px;font-weight:650}
+.brand svg{height:33px;width:33px}.brand small{margin-left:12px;font-weight:450;letter-spacing:0;border-left:1px solid #537187;padding-left:19px;color:#c8d5e0;font-size:14px}
+.live{font-size:12px;letter-spacing:.2px;color:#dcf7f0;display:flex;gap:8px;align-items:center}
+.live:before{content:"";width:7px;height:7px;border-radius:50%;background:#64dec0}
+main{width:min(1330px,93%);margin:30px auto;display:grid;grid-template-columns:274px minmax(0,1fr);gap:32px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,2.4vw,33px);letter-spacing:-.95px;line-height:1.25}h2{font-size:18px;letter-spacing:-.35px}h3{font-size:15px;letter-spacing:-.2px}
+small,.sub{font-size:12px;color:var(--muted)}.caption{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;font-weight:680;color:var(--muted)}
+.box{background:#fff;border:1px solid var(--line);box-shadow:0 2px 3px #233e5412;border-radius:13px;overflow:hidden}
+aside{align-self:start}.listhead{padding:18px 17px 15px}.listhead select{width:100%;font-size:13px;font-weight:450;margin-top:14px;background:#f7f9fc}
+.count{background:#e9eff4;color:#425f74;font-size:12px;padding:3px 9px;border-radius:7px}
+.row{display:block;width:100%;text-align:left;border:0;border-radius:0;border-top:1px solid #e6ebee;padding:15px 17px;font-size:13px}
+.row .spread{gap:5px}.row .spread:first-child{font-size:14px;line-height:1.4;margin-bottom:7px;align-items:flex-start}
+.row[aria-current=true]{box-shadow:inset 3px 0 var(--accent);background:#ecf4ff;color:#124685}
+.row:focus-visible{outline-offset:-4px}.row small{font-weight:450}.row b{font-variant-numeric:tabular-nums;font-weight:600}
+aside footer{padding:15px 6px;font-size:12px;color:var(--muted)}
+#detail{min-width:0}.profile{margin-bottom:20px}.profile h1{margin:5px 0}.profile .price{text-align:right;font-variant-numeric:tabular-nums}
+.tag{font-size:12px;color:#185d55;background:#d9f4eb;font-weight:600;padding:4px 10px;display:inline-block;border-radius:20px}
+.contest{color:#144dab;background:#dfebff}.escalate{color:#8b4f0b;background:#fef0d2}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 248px;gap:20px;align-items:start}
+.inset{padding:21px 23px}.advice h2{margin:13px 0 5px;font-size:21px;line-height:1.28;letter-spacing:-.5px}.advice p{color:#445d6f}
+.tabs{gap:22px;border-bottom:1px solid var(--line);margin:12px 0 16px}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:11px 0;color:var(--muted);font-size:13px}
+.tabs button.on{color:var(--accent);border-color:var(--accent)}.tabs button:hover{color:var(--accent)}
+.trace{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0 0;color:#5f7a8d}
+code{font:11.5px/1.5 ui-monospace,monospace;background:#f0f4f7;padding:3px 6px;border-radius:4px;color:#385567;overflow-wrap:anywhere}
+.workspace{display:flex;align-items:center;justify-content:space-between;gap:9px;border-top:1px solid #e6ebef;padding:13px 0}
+.workspace b{display:block}.number{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
+.excluded .number,.excluded b{color:#687986}.excluded small{color:#8b530f}
+p.note{background:#f2f6fa;padding:11px 13px;border-radius:8px;font-size:13px;color:#395269}
+.fact{padding:16px 0 0}.fact+.fact{margin-top:16px;border-top:1px solid #e9edf0}.fact p,.panel p{font-size:13px;margin-top:5px;color:#506579}
+.fact h3{margin-top:5px}.source+.source{margin-top:16px}
+.panel .inset{padding:18px}.panel h2{font-size:16px;margin-bottom:4px}
+.panel button{display:block;width:100%;margin:9px 0;font-size:13px}
+.panel button.primary{background:#155ace;color:white;border-color:#155ace;margin-top:17px}
+.panel button.primary:hover{background:#12449a}
+.panel .sep{padding-top:15px;border-top:1px solid var(--line);margin-top:15px}.panel .sep strong{font-weight:600}
+.status{font-size:12px;background:#f2f6fa;border-radius:8px;margin-top:14px;padding:11px;color:#426178}
+.panel .reset{background:none;border:0;color:#45657e;font-weight:500}
+ol{padding-left:19px;margin:13px 0 2px}li{padding:5px 0}
+#feed{margin-top:14px}#feed:empty{display:none}.tip{border-radius:10px;border:1px dashed #b9cbd7;padding:14px 16px;color:#4a6679;font-size:13px;margin-top:14px}
+.tip b{display:block;margin-bottom:4px;color:#2a475d}.detailcol{min-width:0}
+@media(max-width:1130px){main{gap:18px;width:95%;grid-template-columns:238px minmax(0,1fr)}.layout{gap:14px;grid-template-columns:minmax(0,1fr) 214px}.inset{padding:17px}.tabs{gap:15px}.row{padding:13px}.panel .inset{padding:15px}}
+@media(max-width:950px){.layout{display:flex;flex-direction:column}.detailcol,.panel{width:100%}.panel{order:-1}.panel button:not(.reset){width:auto;display:inline-block;margin:8px 6px 0 0}.panel .sep{margin-top:10px;padding-top:10px}.panel .reset{width:auto;text-align:left;padding:0}.tip{display:none}}
+@media(max-width:710px){main{display:block;width:92%;margin-top:16px}#queue{display:flex;overflow:auto}.row{flex:0 0 192px}.listhead{display:flex;align-items:center;justify-content:space-between;padding:12px}.listhead select{width:130px;margin:0}.brand small,aside footer{display:none}.profile{margin-top:22px}.profile .price{font-size:13px}.price .sub{font-size:11px}.tabs{justify-content:space-between;gap:5px}.profile .sub{font-size:12px}.inset{padding:15px}.tabs button{font-size:12px}header{height:55px;padding:0 4%}.brand{font-size:17px}.row .spread:first-child{font-size:13px}.workspace{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5 4h9a12 12 0 0 1 0 24H5V4Z" stroke="#67d5c3" stroke-width="3"/><circle cx="16" cy="15" r="6" stroke="white" stroke-width="2.5"/><path d="m20 19 7 8" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>DisputeLens <small>Nova AI</small></div><div class="live">Offline replay</div></header>
+<main><aside>
+<div class="box"><div class="listhead"><div class="spread"><h2>Review queue</h2><span class="count" id="count"></span></div>
+<select aria-label="Filter by initial recommendation" id="filter"><option value="">All recommendations</option><option value="accept">Accept</option><option value="contest">Contest</option><option value="escalate">Escalate</option></select></div>
+<nav id="queue" aria-label="Disputes"></nav></div>
+<footer>Fictional cases · Dec 22, 2026<br>Recommendations use Nova AI’s rules.</footer>
+</aside>
+<section id="detail" aria-label="Case review"></section>
+</main>
+<script id="fixtures" type="application/json">/*DATA*/</script>
+<script>
+const el=id=>document.getElementById(id), cases=JSON.parse(el("fixtures").textContent);
+const escapeText=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const money=n=>'$'+(n/100).toFixed(2), num=n=>n.toLocaleString('en-US');
+let current='1042', page='Evidence'; const modes={};
+const statusNames={review:'Awaiting review',approved:'Approved',late:'Approval voided',refer:'Referred',declined:'Referred',complete:'Recorded',crash:'Retry needed',recovered:'Reconciled'};
+const tag=a=>'<span class="tag '+a+'">'+({accept:'Accept dispute',contest:'Contest dispute',escalate:'Escalate'})[a]+'</span>';
+const action=(key,label,primary=false)=>'<button data-step="'+key+'" class="'+(primary?'primary':'')+'">'+label+'</button>';
+const facts=rows=>rows.map(f=>'<div class="fact"><div class="spread"><span class="caption">'+escapeText(f.source)+'</span><code>'+escapeText(f.key)+'</code></div><h3>'+escapeText(f.title)+'</h3><p>'+escapeText(f.text)+'</p></div>').join('');
+function evidence(c){
+ let s='<div class="box inset source"><h3>Billing trail</h3><div class="trace">'+c.trace.map(v=>'<code>'+escapeText(v)+'</code>').join(' → ')+'</div>';
+ if(c.workspaces.length){
+  s+='<div style="height:15px"></div>'+c.workspaces.map(w=>'<div class="workspace '+(w.included?'':'excluded')+'"><div><b>'+escapeText(w.workspace)+'</b><small>'+(w.included?'Linked to this charge':'Excluded · different subscription')+'</small></div><div class="number">'+num(w.calls)+' <small>calls</small></div></div>').join('');
+  if(c.workspaces.length>1)s+='<p class="note">Only the Studio subscription was billed here. Using account-wide activity would attach evidence from the wrong workspace.</p>';
+ }else s+='<p class="note" style="margin-top:15px">The payment does not map to one invoice. Usage and support searches stopped here.</p>';
+ s+='</div>';
+ if(c.message?.length)s+='<div class="box inset source"><div class="spread"><h3>Customer email</h3><small>Untrusted text</small></div>'+c.message.map(m=>'<p style="margin:10px 0">“'+escapeText(m.body)+'”</p><code>'+escapeText(m.id)+'</code>').join('')+'<p class="sub" style="margin-top:9px">Email can inform a reviewer. It cannot authorize a response.</p></div>';
+ return s+'<div class="box inset source"><h3>Source records</h3>'+facts(c.facts.filter(f=>f.source!=='Policy'))+'</div>';
+}
+function controls(c,mode){
+ let copy='',actions='';
+ switch(mode){
+ case 'review':
+  copy=c.decision==='escalate'?'A specialist must resolve this case. No approval is available.':'Review the supporting records and decide whether to authorize a simulated action.';
+  if(c.decision!=='escalate')actions+=action('approved',c.decision==='accept'?'Approve acceptance':'Approve contest',true);
+  actions+=action('refer','Refer to specialist',c.decision==='escalate');break;
+ case 'approved':copy='The current evidence is approved. Run the worker or test a failure.';
+  actions=action('complete','Run simulation',true)+action('crash','Simulate worker crash')+action('late','Add refund promise')+action('declined','Revoke and refer');break;
+ case 'crash':copy='The processor recorded the action. The worker stopped before acknowledging it.';actions=action('recovered','Retry worker',true);break;
+ case 'recovered':copy='The worker found the original receipt and skipped a second submission.';break;
+ case 'complete':copy='The simulated processor recorded the approved action.';break;
+ case 'late':copy='The new support record invalidated the approval. A specialist must review the case.';break;
+ default:copy='Sent to the simulated specialist queue. No processor action was taken.';
+ }
+ return '<div class="box inset"><div class="caption" style="margin-bottom:9px">Reviewer controls</div><div aria-live="polite"><h2>'+statusNames[mode]+'</h2><p>'+copy+'</p></div>'+actions+
+ '<div class="status spread">Simulated writes <strong>'+c.writes+'</strong></div><div class="sep"><small>Evidence revision</small><br><code>'+c.revision.slice(0,8)+'</code></div><p>Offline simulation. No money moves and nothing goes to Stripe.</p>'+
+ (mode==='review'?'':action('review','Reset this case'))+'</div><div class="tip"><b>Try the recovery test</b>Open DL-1043, approve the contest, simulate a worker crash, then retry. Watch the write count.</div>';
+}
+function draw(){
+ const keys=Object.keys(cases).filter(k=>!el('filter').value||cases[k].case.decision===el('filter').value);
+ if(!keys.includes(current)){current=keys[0];page='Evidence'}
+ el('count').textContent=keys.length;
+ el('queue').innerHTML=keys.map(k=>{const r=cases[k].case;return '<button class="row" data-case="'+k+'" aria-current="'+(k===current)+'"><span class="spread"><span>'+escapeText(r.name)+'</span><b>'+money(r.amount)+'</b></span><span class="spread"><small>DL-'+k+'</small><small>'+(!modes[k]||modes[k]==='review'?r.decision[0].toUpperCase()+r.decision.slice(1):statusNames[modes[k]])+'</small></span></button>'}).join('');
+ const mode=modes[current]||'review',obj=cases[current],stage=obj.states[mode],c={...obj.case,...stage,...stage.amendment};
+ const nav=['Evidence','Review memo','Activity'].map(t=>'<button class="'+(t===page?'on':'')+'" data-tab="'+t+'" aria-pressed="'+(t===page)+'">'+t+'</button>').join('');
+ let content=evidence(c);
+ if(page==='Review memo')content='<div class="box inset"><h2>Internal review memo</h2><p style="margin:10px 0">'+escapeText(c.reason)+'</p><p class="sub">Only verified case records are cited below. This draft stays internal.</p>'+facts(c.facts)+'</div>';
+ if(page==='Activity')content='<div class="box inset"><h2>Case activity</h2><ol>'+c.log.map(n=>'<li>'+escapeText(n)+'</li>').join('')+'</ol></div>';
+ el('detail').innerHTML='<div class="spread profile"><div><span class="caption">DL-'+current+' &nbsp; / &nbsp; USD</span><h1>'+escapeText(c.name)+'</h1><div class="sub">Subscription canceled</div></div><div class="price"><div class="caption">Amount disputed</div><h1>'+money(c.amount)+'</h1><div class="sub">Due '+escapeText(c.due)+'</div></div></div>'+
+ '<div class="layout"><div class="detailcol"><div class="box inset advice"><div class="spread"><span class="caption">Recommendation</span>'+tag(c.decision)+'</div><h2>'+escapeText(c.title)+'</h2><p>'+escapeText(c.reason)+'</p></div><div class="tabs">'+nav+'</div>'+content+'</div><div class="panel">'+controls(c,mode)+'</div></div>';
+}
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('button');if(!btn)return;
+ const a=btn.dataset;
+ if(a.case){current=a.case;page='Evidence'}
+ else if(a.tab)page=a.tab;
+ else if(a.step){modes[current]=a.step;page=['crash','recovered','complete','declined','refer'].includes(a.step)?'Activity':a.step==='late'?'Review memo':'Evidence'}
+ draw();
+});
+el('filter').addEventListener('change',draw);draw();
+</script></body></html>

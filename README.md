@@ -10,14 +10,14 @@ DisputeLens is an offline engineering lab for Nova AI, a fictional subscription 
 
 ### First-pass comparison on 20 new disputes
 
-We froze [20 synthetic cases](benchmarks/renewal-01/cases.json), the [answer key and rationales](benchmarks/renewal-01/labels.json), policy, Qwen V3 prompt, validator and [scoring protocol](benchmarks/renewal-01/protocol.md) in [ad9b739](https://github.com/shashwat0070/disputelens/commit/ad9b73924fdfe39958972ffcaa8637ca1b78b0aa) before execution. A second AI agent wrote eight cases using a policy brief without access to prior results or code. The cases have no independent human adjudication.
+We froze [20 synthetic cases](benchmarks/renewal-01/cases.json), the [answer key and rationales](benchmarks/renewal-01/labels.json), policy, Qwen V3 prompt, validator and [scoring protocol](benchmarks/renewal-01/protocol.md) in [ad9b739](https://github.com/shashwat0070/disputelens/commit/ad9b73924fdfe39958972ffcaa8637ca1b78b0aa) before execution. The primary coding assistant wrote 12 cases and expected answers (4101–4112). A second AI agent wrote eight (4201–4208) from a policy brief without seeing earlier examples, source code or results. The authors were given target class counts. A later audit matched all cases, labels and rationales to their original drafts. The labels are synthetic policy judgments with no independent human adjudication.
 
 | First pass | Correct decisions | False contests | Unnecessary escalations |
 | --- | ---: | ---: | ---: |
 | [Rules only](benchmarks/renewal-01/rules.jsonl) | 20/20 | 0/14 | 0 |
 | [Qwen 2.5 3B · V3](benchmarks/renewal-01/qwen.jsonl) | 9/20 | 8/14 | 3 |
 
-**Qwen proposed 12 contests. Eight would have challenged a charge the policy said to accept or escalate.** The frozen validator flagged all eight and also held four correct decisions with missing citations. Every reply used valid record IDs, yet just 5/20 met the full evidence requirements. [See the decision matrix and case analysis](benchmarks/renewal-01/results.md).
+**Qwen proposed 12 contests. Eight would have challenged a charge the policy said to accept or escalate.** The validator held all 11 incorrect decisions. It also held **4 of 9 correct decisions**. Cases 4103, 4107 and 4201 lacked a policy citation. Case 4206 lacked the support citation. Holding a draft asks a reviewer to investigate and does not fix the raw prediction. Every reply used valid record IDs, yet just 5/20 met the full evidence requirements. [See the decision matrix and case analysis](benchmarks/renewal-01/results.md).
 
 The rules matched all 20 labels on this small synthetic set. We kept decisions in code and restricted the model to selecting and organizing customer statements for a reviewer. The benefit of that drafting task still needs measurement.
 
@@ -30,7 +30,17 @@ python3 -m disputelens.holdout
 
 The command scores saved answers against the frozen key without contacting Ollama. It counts the original decision even when a citation is missing. The six development examples and their variations are excluded. Renewal 01 is now a regression set. Use new cases for any future model comparison.
 
-### Draft an internal evidence memo
+### Claude follow-up on the same 20 cases
+
+Claude Sonnet 5.6 drafted 20 internal memos in one free Claude.ai conversation. This was a follow-up on previously seen examples. The Python adapter prepares scoped inputs and checks exported replies offline. A reviewer still controls every action.
+
+**All 97 references pointed to records from the right case.** A separate AI review of 57 claim entries flagged one unsupported attribution and 14 uses of “billed calls.” Usage counts establish activity on a workspace. They do not prove that individual calls were billed. The original outputs and [claim-by-claim review](benchmarks/claude-followup/README.md) are included.
+
+```sh
+python3 -m disputelens.claude_followup
+```
+
+### Draft an internal evidence memo with local Qwen
 
 ```sh
 # Inspect a hand-written example of the model's outline, no model needed

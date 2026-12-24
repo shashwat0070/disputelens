@@ -1,0 +1,26 @@
+{
+  "drafts_sha256": "d5d28683e4b90d8fc92380b9bb926cbfffae41b4542d59cd0f5f6d8940755b64",
+  "prompt_sha256": "1436326acfb2ad145b61757ef013c40e431f17f4a6af67223e684f7c18334c15",
+  "review": {
+    "4101": ["ok", "billing_wording", "ok"],
+    "4102": ["ok", "packet_gap"],
+    "4103": ["ok", "billing_wording", "ok"],
+    "4104": ["ok", "billing_wording", "ok"],
+    "4105": ["ok", "billing_wording", "ok"],
+    "4106": ["ok", "billing_wording", "ok"],
+    "4107": ["ok", "billing_wording", "ok"],
+    "4108": ["ok", "packet_gap"],
+    "4109": ["ok", "packet_gap", "ok"],
+    "4110": ["ok", "billing_wording", "attribution"],
+    "4111": ["ok", "packet_gap"],
+    "4112": ["ok", "ok", "packet_gap"],
+    "4201": ["ok", "billing_wording", "ok"],
+    "4202": ["ok", "billing_wording", "ok"],
+    "4203": ["ok", "billing_wording", "ok"],
+    "4204": ["ok", "ok", "packet_gap"],
+    "4205": ["ok", "billing_wording", "ok"],
+    "4206": ["billing_wording", "ok", "ok"],
+    "4207": ["ok", "billing_wording", "packet_gap"],
+    "4208": ["ok", "billing_wording", "ok"]
+  }
+}

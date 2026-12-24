@@ -19,12 +19,12 @@ class Sandbox(unittest.TestCase):
 
     def test_requires_explicit_review(self):
         self.assertEqual(receive(self.db, *self.signed(), "test", 1001), "pending")
-        self.assertEqual(receive(self.db, *self.signed(), "test", 1002), "duplicate")
+        self.assertEqual(receive(self.db, *self.signed(), "test", 1002), "duplicate_event")
         self.assertIsNone(self.db.execute("SELECT approved_at FROM sandbox_reviews").fetchone()[0])
         self.assertTrue(approve(self.db, "evt_local"))
         self.assertFalse(approve(self.db, "evt_local"))
         self.event["id"] = "evt_redelivery"
-        self.assertEqual(receive(self.db, *self.signed(), "test", 1003), "duplicate")
+        self.assertEqual(receive(self.db, *self.signed(), "test", 1003), "duplicate_dispute")
         self.assertEqual(self.db.execute("SELECT count(approved_at) FROM sandbox_reviews").fetchone()[0], 1)
 
     def test_rejects_bad_deliveries(self):
@@ -37,3 +37,30 @@ class Sandbox(unittest.TestCase):
         with self.assertRaises(ValueError):
             receive(self.db, *self.signed(), "test", 1000)
         self.assertEqual(self.db.execute("SELECT count(*) FROM sandbox_reviews").fetchone()[0], 0)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM sandbox_deliveries").fetchone()[0], 0)
+
+    def test_conflicting_id_and_duplicate_dispute(self):
+        self.assertEqual(receive(self.db, *self.signed(), "test", 1000), "pending")
+        self.event["data"]["object"]["id"] = "dp_conflict"
+        with self.assertRaises(ValueError):
+            receive(self.db, *self.signed(), "test", 1000)
+        self.event["data"]["object"]["id"] = "dp_local"
+        self.event["id"] = "evt_later"
+        self.assertEqual(receive(self.db, *self.signed(), "test", 1000), "duplicate_dispute")
+        self.assertEqual(receive(self.db, *self.signed(), "test", 1000), "duplicate_event")
+        self.assertEqual(self.db.execute("SELECT count(*) FROM sandbox_deliveries").fetchone()[0], 2)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM sandbox_reviews").fetchone()[0], 1)
+
+    def test_transaction_rolls_back_before_retry(self):
+        self.db.execute("""CREATE TEMP TRIGGER fail_case BEFORE INSERT ON sandbox_reviews
+            WHEN EXISTS (SELECT 1 FROM sandbox_deliveries WHERE event=NEW.event)
+            BEGIN SELECT RAISE(ABORT,'fail after delivery insert'); END""")
+        import sqlite3
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "fail after delivery insert"):
+            receive(self.db, *self.signed(), "test", 1000)
+        self.assertFalse(self.db.in_transaction)
+        for table in ("sandbox_deliveries", "sandbox_reviews"):
+            self.assertEqual(self.db.execute("SELECT count(*) FROM " + table).fetchone()[0], 0)
+        self.db.execute("DROP TRIGGER fail_case")
+        self.assertEqual(receive(self.db, *self.signed(), "test", 1000), "pending")
+        self.assertEqual(receive(self.db, *self.signed(), "test", 1000), "duplicate_event")

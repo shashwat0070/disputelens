@@ -14,6 +14,15 @@ def inbox(path):
     db.execute("""CREATE TABLE IF NOT EXISTS sandbox_reviews (
         event TEXT PRIMARY KEY, dispute TEXT UNIQUE NOT NULL, amount INTEGER,
         currency TEXT, reason TEXT, approved_at INTEGER)""")
+    db.execute("PRAGMA foreign_keys=ON")
+    with db:
+        db.execute("""CREATE TABLE IF NOT EXISTS sandbox_deliveries (
+            event TEXT PRIMARY KEY NOT NULL,
+            dispute TEXT NOT NULL REFERENCES sandbox_reviews(dispute)
+                DEFERRABLE INITIALLY DEFERRED)""")
+        # Preserve event IDs from databases created before the delivery ledger.
+        db.execute("""INSERT OR IGNORE INTO sandbox_deliveries(event, dispute)
+                      SELECT event, dispute FROM sandbox_reviews""")
     return db
 
 
@@ -37,10 +46,23 @@ def receive(db, raw, header, secret, now=None):
     if (d.get("livemode", False) is not False or d["object"] != "dispute"
             or not event["id"].startswith("evt_") or not d["id"].startswith("dp_")):
         raise ValueError("Expected test dispute")
+    key, dispute = event["id"], d["id"]
+    if (type(d["amount"]) is not int or d["amount"] <= 0 or
+            not all(isinstance(d[k], str) and d[k] for k in ("currency", "reason"))):
+        raise ValueError("Incomplete dispute")
     with db:
-        result = db.execute("INSERT INTO sandbox_reviews VALUES(?,?,?,?,?,NULL) ON CONFLICT DO NOTHING",
-                            (event["id"], d["id"], d["amount"], d["currency"], d["reason"]))
-    return "pending" if result.rowcount else "duplicate"
+        db.execute("BEGIN IMMEDIATE")
+        seen = db.execute("""INSERT INTO sandbox_deliveries(event, dispute) VALUES (?,?)
+                             ON CONFLICT(event) DO NOTHING""", (key, dispute))
+        if not seen.rowcount:
+            original, = db.execute("SELECT dispute FROM sandbox_deliveries WHERE event=?", (key,)).fetchone()
+            if original != dispute:
+                raise ValueError("Conflicting event ID")
+            return "duplicate_event"
+        created = db.execute("""INSERT INTO sandbox_reviews(event,dispute,amount,currency,reason)
+                                VALUES(?,?,?,?,?) ON CONFLICT(dispute) DO NOTHING""",
+                             (key, dispute, d["amount"], d["currency"], d["reason"]))
+    return "pending" if created.rowcount else "duplicate_dispute"
 
 
 def approve(db, event):
@@ -68,7 +90,16 @@ def main():
     if not secret:
         raise SystemExit("Set STRIPE_WEBHOOK_SECRET to the test listener signing secret")
 
+    with HTTPServer(("127.0.0.1", 4242), handler_for(db, secret)) as server:
+        server.serve_forever()
+
+
+def handler_for(db, secret):
     class Handler(BaseHTTPRequestHandler):
+        def log_request(self, code="-", size="-"):
+            # Never log the request line, query string, headers or raw payload.
+            self.log_message("Webhook HTTP %s", code)
+
         def do_POST(self):
             if self.path != "/stripe":
                 return self.send_error(404)
@@ -79,12 +110,13 @@ def main():
                 status = receive(db, self.rfile.read(size), self.headers.get("Stripe-Signature", ""), secret)
             except (ValueError, KeyError, TypeError, AttributeError, IndexError):
                 return self.send_error(400)
+            except sqlite3.Error:
+                return self.send_error(503, "Storage unavailable")
             self.send_response(200)
             self.end_headers()
             self.wfile.write(status.encode())
 
-    with HTTPServer(("127.0.0.1", 4242), Handler) as server:
-        server.serve_forever()
+    return Handler
 
 
 if __name__ == "__main__":

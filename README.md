@@ -73,7 +73,7 @@ Open **DisputeLens.html** in a browser. Each branch of the offline replay comes 
 
 ## Inspect the decision rules
 
-The data follows a small local subset of a [Stripe dispute workflow](https://docs.stripe.com/disputes/api). The lab starts with a stored event and synthetic billing records. Real Stripe delivery, signature verification, authentication, bank submission and automated refunds are outside this version.
+The data follows a small local subset of a [Stripe dispute workflow](https://docs.stripe.com/disputes/api). The lab starts with a stored event and synthetic billing records. The separate test listener below verifies webhook signatures. Real Stripe delivery remains unverified. Bank submission and automated refunds are outside this version.
 
 ```mermaid
 flowchart TD
@@ -194,3 +194,10 @@ The separate six variations of DL-1043 exposed a specific failure. With cancella
 The replay reads the predictions, citation IDs and timings saved from the local experiment in `fixtures/qwen_v3.json`. It recalculates the evidence checks from the case records. The read-only `assess_advice` function holds unsupported answers, marks supported escalations for a specialist and leaves supported accept or contest recommendations for human review. It never sees the expected label or approves a response. In the six development cases it held the false contest on DL-1042 and passed both supported contests on DL-1043 and DL-1046 for review. It also held both false contests in the separate V3 variations.
 
 To see how late evidence affects review, open **DL-1043**, approve the simulated contest and add the late support record. The approval is revoked and the earlier model opinions are marked as historical.
+
+
+## Stripe sandbox intake • local fixture tested
+
+The separate loopback listener accepts signed test-mode `charge.dispute.created` snapshots at `127.0.0.1:4242/stripe`. It verifies the raw request body against a [Stripe signature](https://docs.stripe.com/webhooks) with a five-minute tolerance. SQLite keeps one review per event and dispute. There is no submission endpoint, Stripe API client or connection to the simulated dispatch worker.
+
+Run `python3 -m unittest tests.test_sandbox` for a locally signed fixture. A Stripe-originated sandbox delivery has not been verified. To try it with a sandbox listener, set `STRIPE_WEBHOOK_SECRET` locally to the listener's signing secret, start `python3 -m disputelens.sandbox listen`, and forward a single test dispute event. From the same directory in a second terminal run `python3 -m disputelens.sandbox list`. After inspecting the event, run `python3 -m disputelens.sandbox approve --event EVENT_ID` and confirm its ID. Approval records a local timestamp only. Keep the listener local. It has no production authentication or reviewer identity management.

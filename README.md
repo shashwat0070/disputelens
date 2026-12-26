@@ -73,7 +73,7 @@ Open **DisputeLens.html** in a browser. Each branch of the offline replay comes 
 
 ## Inspect the decision rules
 
-The data follows a small local subset of a [Stripe dispute workflow](https://docs.stripe.com/disputes/api). The lab starts with a stored event and synthetic billing records. The separate test listener below verifies webhook signatures. Real Stripe delivery remains unverified. Bank submission and automated refunds are outside this version.
+The data follows a small local subset of a [Stripe dispute workflow](https://docs.stripe.com/disputes/api). The lab starts with a stored event and synthetic billing records. The optional sandbox listener verifies webhook signatures and routes signed snapshots to local review. Bank submission and automated refunds are outside this version.
 
 ```mermaid
 flowchart TD
@@ -196,11 +196,32 @@ The replay reads the predictions, citation IDs and timings saved from the local 
 To see how late evidence affects review, open **DL-1043**, approve the simulated contest and add the late support record. The approval is revoked and the earlier model opinions are marked as historical.
 
 
-## Stripe sandbox intake • local fixture tested
+## Stripe sandbox intake and local approval
 
-The separate loopback listener accepts signed test-mode `charge.dispute.created` snapshots at `127.0.0.1:4242/stripe`. It verifies the raw request body against a [Stripe signature](https://docs.stripe.com/webhooks) with a five-minute tolerance. SQLite keeps one review per event and dispute. There is no submission endpoint, Stripe API client or connection to the simulated dispatch worker.
+The loopback listener accepts test-mode `charge.dispute.created` snapshots on `127.0.0.1:4242/stripe`. It verifies the [Stripe signature](https://docs.stripe.com/webhooks) over the raw body within five minutes. SQLite stores selected dispute fields, a delivery ledger and one review per dispute. The raw payload and signing secret stay out of the database.
 
-Run `python3 -m unittest tests.test_sandbox` for a locally signed fixture. A Stripe-originated sandbox delivery has not been verified. To try it with a sandbox listener, set `STRIPE_WEBHOOK_SECRET` locally to the listener's signing secret, start `python3 -m disputelens.sandbox listen`, and forward a single test dispute event. From the same directory in a second terminal run `python3 -m disputelens.sandbox list`. After inspecting the event, run `python3 -m disputelens.sandbox approve --event EVENT_ID` and confirm its ID. Approval records a local timestamp only. Keep the listener local. It has no production authentication or reviewer identity management.
+**Sandbox check, December 26, 2026.** Stripe CLI delivered a fraud warning with a `du_` dispute ID. The original receiver expected `dp_` and returned HTTP 400. After adding support for both prefixes, I fetched that same event and replayed it twice with local signatures. It returned `pending` then `duplicate_event` and required specialist review. A fresh Stripe-signed delivery after the fix remains unverified.
+
+### Run a sandbox check
+
+With the [Stripe CLI](https://docs.stripe.com/stripe-cli/use-cli) paired to a sandbox, run the following in the project directory. Keep the signing secret private.
+
+```sh
+# Terminal 1
+STRIPE_WEBHOOK_SECRET="$(stripe listen --print-secret)" python3 -m disputelens.sandbox listen
+
+# Terminal 2
+stripe listen --events charge.dispute.created --forward-to http://127.0.0.1:4242/stripe
+
+# Terminal 3. Trigger once to create a new sandbox dispute.
+stripe trigger charge.dispute.created
+python3 -m disputelens.sandbox list
+python3 -m disputelens.sandbox inspect --event EVENT_ID
+```
+
+Review runs on demand. Only a USD renewal cancellation with a matching Nova fixture charge and payment intent can use the lab's invoice, subscription, usage and support records. Unmatched payments, fraud warnings, missing deadlines and older cases without signed context go to a specialist. There is no merchant data connector or live status refresh.
+
+For an eligible synthetic case, `python3 -m disputelens.sandbox approve --event EVENT_ID` displays the evidence and asks you to retype the event ID. Approval rechecks the deadline and evidence revision inside a write transaction. A changed case requires fresh review. Escalations cannot be approved. Approval records a local timestamp and revision only. There is no Stripe submission, refund or link to the simulated dispatch worker.
 
 ### Retry drill
 
@@ -213,6 +234,6 @@ Run `python3 -m unittest tests.test_sandbox tests.test_sandbox_http -v`. The HTT
 | Retry after removing the fault | 200 pending | 1 | 1 |
 | Freshly signed replay | 200 duplicate_event | 1 | 1 |
 
-A transaction records the event ID and creates the case together. A distinct event ID for the same dispute is recorded as a separate delivery and returns `duplicate_dispute`. Neither path approves or submits anything. Sandbox intake is separate from the synthetic investigation engine.
+A transaction records the event ID and creates the case together. A distinct event ID for the same dispute is recorded as a separate delivery and returns `duplicate_dispute`. Neither path approves or submits anything. The HTTP test then investigates a signed synthetic cancellation, records one explicit local approval and replays the event again to check that the approval survives.
 
-For a future Stripe-originated test, sign into the Stripe CLI in test mode and run `stripe listen --events charge.dispute.created --forward-to http://127.0.0.1:4242/stripe`. Keep the signing secret private. [CLI forwarding](https://docs.stripe.com/stripe-cli/use-cli) and [resending to a registered sandbox endpoint](https://docs.stripe.com/webhooks#manual-retries) are separate paths. The latter uses `stripe events resend EVENT_ID --webhook-endpoint=ENDPOINT_ID` and the destination's own signing secret. Use the original event ID. Creating another payment tests a different event.
+For a [registered sandbox endpoint](https://docs.stripe.com/webhooks#manual-retries), use `stripe events resend EVENT_ID --webhook-endpoint=ENDPOINT_ID` with the original event ID and the destination's signing secret. This lab uses CLI forwarding without a registered endpoint. Triggering a second dispute creates a different event.

@@ -12,15 +12,20 @@ from http.server import HTTPServer
 from pathlib import Path
 from threading import Thread
 
-from disputelens.sandbox import handler_for, inbox
+from disputelens.engine import case_events
+from disputelens.sandbox import handler_for, inbox, review, approve
 
 
 class SandboxHTTP(unittest.TestCase):
     def test_one_event_over_http(self):
         secret = secrets.token_hex(32)
-        raw = json.dumps({"id": "evt_retry", "livemode": False, "type": "charge.dispute.created",
-                          "data": {"object": {"object": "dispute", "id": "dp_retry", "amount": 4900,
-                                              "currency": "usd", "reason": "fraudulent"}}}).encode()
+        event = case_events()["1042"]
+        event.pop("account")
+        event["id"] = "evt_retry"
+        dispute = event["data"]["object"]
+        dispute.update(object="dispute", id="dp_retry")
+        dispute["evidence_details"]["due_by"] = int(time.time()) + 3600
+        raw = json.dumps(event).encode()
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "test.sqlite"
             with closing(inbox(path)) as db:
@@ -62,3 +67,11 @@ class SandboxHTTP(unittest.TestCase):
             self.assertEqual(post(secret, 2), (200, b"pending"))
             self.assertEqual(post(secret, 1), (200, b"duplicate_event"))
             self.assertEqual(counts(), (1, 1, 0))
+
+            with closing(inbox(path)) as db:
+                report = review(db, "evt_retry")
+                self.assertEqual(report["decision"], "accept")
+                self.assertIn("sub_1042", [fact["key"] for fact in report["facts"]])
+                self.assertTrue(approve(db, "evt_retry", report["revision"]))
+            self.assertEqual(post(secret, 0), (200, b"duplicate_event"))
+            self.assertEqual(counts(), (1, 1, 1))

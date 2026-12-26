@@ -1,0 +1,7 @@
+**
+!requirements-api.txt
+!disputelens/
+!disputelens/*.py
+!fixtures/
+!fixtures/*.json
+**/__pycache__/

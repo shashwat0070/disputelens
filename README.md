@@ -237,3 +237,40 @@ Run `python3 -m unittest tests.test_sandbox tests.test_sandbox_http -v`. The HTT
 A transaction records the event ID and creates the case together. A distinct event ID for the same dispute is recorded as a separate delivery and returns `duplicate_dispute`. Neither path approves or submits anything. The HTTP test then investigates a signed synthetic cancellation, records one explicit local approval and replays the event again to check that the approval survives.
 
 For a [registered sandbox endpoint](https://docs.stripe.com/webhooks#manual-retries), use `stripe events resend EVENT_ID --webhook-endpoint=ENDPOINT_ID` with the original event ID and the destination's signing secret. This lab uses CLI forwarding without a registered endpoint. Triggering a second dispute creates a different event.
+
+## Local FastAPI and PostgreSQL backend
+
+The optional API shares signature verification, investigation and approval checks with the SQLite listener. PostgreSQL enforces unique event and dispute IDs. A transaction inserts the delivery, review and signed context together. Approval locks the review row before checking the current evidence revision. The two backends have separate storage. Run only one listener on port 4242.
+
+### Start with Docker Compose
+
+Set `PGPASSWORD` to a new local database password and keep it for subsequent starts with the same volume. Use a separate temporary review token. Keep credentials out of shell history and source control. The commands below use a paired Stripe sandbox CLI.
+
+```sh
+export REVIEW_TOKEN="$(openssl rand -hex 32)"
+export STRIPE_WEBHOOK_SECRET="$(stripe listen --print-secret)"
+docker compose up --build -d
+curl -fsS -H "Authorization: Bearer $REVIEW_TOKEN" http://127.0.0.1:4242/reviews
+```
+
+Start CLI forwarding as described above. Compose binds the API to loopback and leaves the database port unpublished. Use `docker compose down` to stop the stack while preserving its named database volume.
+
+| Endpoint | Required input | Result |
+| --- | --- | --- |
+| POST /stripe | Signed raw test event | Intake status, 400 for invalid input, 503 for a database error |
+| GET /reviews | Reviewer bearer token | Event IDs, dispute IDs and reasons |
+| GET /reviews/{event} | Reviewer bearer token | Decision, evidence, state and revision |
+| POST /reviews/{event}/approve | Reviewer bearer token and JSON fields `confirm_event` and `revision` | Records a local approval or returns 409 on stale, repeated or ineligible review |
+
+Read the case before confirming. The shared token is suitable only for a local demo. No endpoint sends evidence or changes a payment.
+
+### Verify the API
+
+Use Python 3.13 and a dedicated test database. The tests create and drop a random schema per test. Set `DISPUTELENS_TEST_DSN` to the local test connection string.
+
+```sh
+python3 -m pip install -r requirements-api.txt httpx==0.29.0
+python3 -m unittest tests.test_api -v
+```
+
+The API tests passed against PGlite over the PostgreSQL protocol. They cover a forced failure on the last insert, rollback and retry, duplicate deliveries, token checks, stale confirmation and escalation. A separate Uvicorn HTTP check used a locally signed fixture. Compose configuration was validated. Running the containers and verifying concurrent row locking on native PostgreSQL remain open. The Stripe-originated event above used the SQLite listener.

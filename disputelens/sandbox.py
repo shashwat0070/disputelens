@@ -6,6 +6,7 @@ import json
 import os
 import sqlite3
 import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -16,22 +17,46 @@ LAST_UTC_SECOND = int(datetime.max.replace(tzinfo=timezone.utc, microsecond=0).t
 
 def inbox(path):
     db = sqlite3.connect(path)
-    db.execute("""CREATE TABLE IF NOT EXISTS sandbox_reviews (
-        event TEXT PRIMARY KEY, dispute TEXT UNIQUE NOT NULL, amount INTEGER,
-        currency TEXT, reason TEXT, approved_at INTEGER)""")
     db.execute("PRAGMA foreign_keys=ON")
     with db:
-        db.execute("""CREATE TABLE IF NOT EXISTS sandbox_deliveries (
-            event TEXT PRIMARY KEY NOT NULL,
-            dispute TEXT NOT NULL REFERENCES sandbox_reviews(dispute)
-                DEFERRABLE INITIALLY DEFERRED)""")
-        db.execute("""CREATE TABLE IF NOT EXISTS sandbox_context (
-            event TEXT PRIMARY KEY REFERENCES sandbox_reviews(event),
-            snapshot TEXT NOT NULL, approved_revision TEXT)""")
+        create_tables(db)
         # Preserve event IDs from databases created before the delivery ledger.
         db.execute("""INSERT OR IGNORE INTO sandbox_deliveries(event, dispute)
                       SELECT event, dispute FROM sandbox_reviews""")
     return db
+
+
+def create_tables(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS sandbox_reviews (
+        event TEXT PRIMARY KEY, dispute TEXT UNIQUE NOT NULL, amount INTEGER,
+        currency TEXT, reason TEXT, approved_at BIGINT)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS sandbox_deliveries (
+        event TEXT PRIMARY KEY NOT NULL,
+        dispute TEXT NOT NULL REFERENCES sandbox_reviews(dispute)
+            DEFERRABLE INITIALLY DEFERRED)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS sandbox_context (
+        event TEXT PRIMARY KEY REFERENCES sandbox_reviews(event),
+        snapshot TEXT NOT NULL, approved_revision TEXT)""")
+
+
+def query(db, sql, params):
+    # All queries here use fixed SQL with positional parameters.
+    if not isinstance(db, sqlite3.Connection):
+        sql = sql.replace("?", "%s")
+    return db.execute(sql, params)
+
+
+@contextmanager
+def write_transaction(db, lock_event=None):
+    if isinstance(db, sqlite3.Connection):
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            yield
+    else:
+        with db.transaction():
+            if lock_event is not None:
+                query(db, "SELECT event FROM sandbox_reviews WHERE event=? FOR UPDATE", (lock_event,))
+            yield
 
 
 def receive(db, raw, header, secret, now=None):
@@ -64,20 +89,19 @@ def receive(db, raw, header, secret, now=None):
                 for k in ("charge", "payment_intent", "status")}
     snapshot["evidence_details"] = {k: details.get(k) if type(details.get(k)) is int else None
                                     for k in ("due_by", "submission_count")}
-    with db:
-        db.execute("BEGIN IMMEDIATE")
-        seen = db.execute("""INSERT INTO sandbox_deliveries(event, dispute) VALUES (?,?)
+    with write_transaction(db):
+        seen = query(db, """INSERT INTO sandbox_deliveries(event, dispute) VALUES (?,?)
                              ON CONFLICT(event) DO NOTHING""", (key, dispute))
         if not seen.rowcount:
-            original, = db.execute("SELECT dispute FROM sandbox_deliveries WHERE event=?", (key,)).fetchone()
+            original, = query(db, "SELECT dispute FROM sandbox_deliveries WHERE event=?", (key,)).fetchone()
             if original != dispute:
                 raise ValueError("Conflicting event ID")
             return "duplicate_event"
-        created = db.execute("""INSERT INTO sandbox_reviews(event,dispute,amount,currency,reason)
+        created = query(db, """INSERT INTO sandbox_reviews(event,dispute,amount,currency,reason)
                                 VALUES(?,?,?,?,?) ON CONFLICT(dispute) DO NOTHING""",
                              (key, dispute, d["amount"], d["currency"], d["reason"]))
         if created.rowcount:
-            db.execute("INSERT INTO sandbox_context(event,snapshot) VALUES(?,?)",
+            query(db, "INSERT INTO sandbox_context(event,snapshot) VALUES(?,?)",
                        (key, json.dumps(snapshot)))
     return "pending" if created.rowcount else "duplicate_dispute"
 
@@ -107,7 +131,7 @@ def investigate_snapshot(dispute, now):
 
 
 def review(db, event):
-    row = db.execute("""SELECT dispute,amount,currency,reason,snapshot,approved_revision,approved_at
+    row = query(db, """SELECT dispute,amount,currency,reason,snapshot,approved_revision,approved_at
                         FROM sandbox_reviews LEFT JOIN sandbox_context USING(event)
                         WHERE event=?""", (event,)).fetchone()
     if row is None:
@@ -128,13 +152,12 @@ def review(db, event):
 
 
 def approve(db, event, revision):
-    with db:
-        db.execute("BEGIN IMMEDIATE")
+    with write_transaction(db, lock_event=event):
         current = review(db, event)
         if current["state"] != "awaiting_approval" or revision != current["revision"]:
             return False
-        db.execute("UPDATE sandbox_context SET approved_revision=? WHERE event=?", (revision, event))
-        db.execute("UPDATE sandbox_reviews SET approved_at=? WHERE event=?", (int(time.time()), event))
+        query(db, "UPDATE sandbox_context SET approved_revision=? WHERE event=?", (revision, event))
+        query(db, "UPDATE sandbox_reviews SET approved_at=? WHERE event=?", (int(time.time()), event))
         return True
 
 

@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: disputelens
+      POSTGRES_USER: disputelens
+      POSTGRES_PASSWORD: ${PGPASSWORD:?Set a local database password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U disputelens -d disputelens"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  api:
+    build: .
+    ports: ["127.0.0.1:4242:4242"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGDATABASE: disputelens
+      PGUSER: disputelens
+      PGPASSWORD: ${PGPASSWORD:?Set a local database password}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?Set the sandbox signing secret}
+      REVIEW_TOKEN: ${REVIEW_TOKEN:?Set a random review token}
+volumes:
+  pgdata:

@@ -1,0 +1,26 @@
+name: DisputeLens Compose concurrency check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/compose-check.yml"
+      - "tools/concurrency.py"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "compose.yaml"
+      - "requirements-api.txt"
+      - "disputelens/api.py"
+      - "disputelens/sandbox.py"
+permissions:
+  contents: read
+jobs:
+  race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Race synthetic webhook deliveries and approvals
+        run: python3 -m tools.concurrency --compose

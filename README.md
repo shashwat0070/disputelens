@@ -273,4 +273,28 @@ python3 -m pip install -r requirements-api.txt httpx==0.29.0
 python3 -m unittest tests.test_api -v
 ```
 
-The API tests passed against PGlite over the PostgreSQL protocol. They cover a forced failure on the last insert, rollback and retry, duplicate deliveries, token checks, stale confirmation and escalation. A separate Uvicorn HTTP check used a locally signed fixture. Compose configuration was validated. Running the containers and verifying concurrent row locking on native PostgreSQL remain open. The Stripe-originated event above used the SQLite listener.
+The API tests passed against native PostgreSQL 17.11 and PGlite. They cover a forced failure on the last insert, rollback and retry, duplicate deliveries, token checks, stale confirmation and escalation. A separate Uvicorn HTTP check used a locally signed fixture. The Stripe-originated event above used the SQLite listener.
+
+
+### Race identical requests
+
+Run one of these checks from the repository root. Both run a real HTTP server, generate temporary credentials and sign a synthetic Nova cancellation locally. They never contact Stripe.
+
+```sh
+# Native PostgreSQL. Set DISPUTELENS_TEST_DSN and install requirements-api.txt.
+python3 -m tools.concurrency
+
+# Docker Desktop or Docker Engine with Compose. Leave port 4242 free.
+python3 -m tools.concurrency --compose
+```
+
+The native check creates a random schema and drops it on exit. The Compose check creates a separate project and removes its test volume on exit. The [Compose workflow](https://github.com/shashwat0070/disputelens/actions/workflows/compose-check.yml) runs the same command on GitHub.
+
+| Native PostgreSQL 17.11 test | Observed result |
+| --- | --- |
+| 16 simultaneous deliveries of one signed event | 1 pending, 15 duplicates |
+| SQL counts after intake | 1 delivery, 1 case, 1 context row, 0 approvals |
+| 8 simultaneous confirmations of the same revision | 1 HTTP 200, 7 HTTP 409 |
+| Replay after approval | Duplicate, 1 case still approved |
+
+The confirmation requests simulate a reviewer double-clicking. PostgreSQL locks the review row before checking the revision. Once the first transaction commits, the other requests see the approved state.

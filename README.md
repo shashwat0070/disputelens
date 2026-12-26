@@ -200,7 +200,7 @@ To see how late evidence affects review, open **DL-1043**, approve the simulated
 
 The loopback listener accepts test-mode `charge.dispute.created` snapshots on `127.0.0.1:4242/stripe`. It verifies the [Stripe signature](https://docs.stripe.com/webhooks) over the raw body within five minutes. SQLite stores selected dispute fields, a delivery ledger and one review per dispute. The raw payload and signing secret stay out of the database.
 
-**Sandbox check, December 26, 2026.** Stripe CLI delivered a fraud warning with a `du_` dispute ID. The original receiver expected `dp_` and returned HTTP 400. After adding support for both prefixes, I fetched that same event and replayed it twice with local signatures. It returned `pending` then `duplicate_event` and required specialist review. A fresh Stripe-signed delivery after the fix remains unverified.
+**Sandbox check, December 26, 2026.** Stripe CLI delivered a fraud warning with a `du_` dispute ID. The original receiver expected `dp_` and returned HTTP 400. After adding support for both prefixes, I fetched that same event and replayed it twice with local signatures. It returned `pending` then `duplicate_event` and required specialist review. A second, fresh Stripe-signed test event then reached the loopback receiver with HTTP 200. Changing one byte without updating the signature returned 400. Replaying the exact signed request locally returned HTTP 200 and `duplicate_event`. SQLite held one delivery, one specialist case and zero approvals for that event. The replay used the original signature within its validity window. No response was sent to the bank.
 
 ### Run a sandbox check
 
